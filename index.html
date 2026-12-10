@@ -4,8 +4,43 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tiến trình Dự án: Hybrid RAG + SLM (SFT/DPO) + vLLM &amp; 8 Trụ cột CS</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    :root {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #1e293b;
+      --muted: #f1f5f9;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --link: #4f46e5;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    .dark {
+      --background: #0b1020;
+      --foreground: #e2e8f0;
+      --card: #131a2e;
+      --border: #24304d;
+      --primary: #6366f1;
+      --primary-foreground: #ffffff;
+      --secondary: #1b2440;
+      --secondary-foreground: #e2e8f0;
+      --muted: #1b2440;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --link: #818cf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+
     .status-dot { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; flex-shrink: 0; }
     .tab-active {
       border-bottom: 2px solid var(--primary);
@@ -43,6 +78,7 @@
           <span class="text-[var(--muted-foreground)]">Tiến độ bước con:</span>
           <span id="header-progress-pct" class="font-mono font-bold text-[var(--primary)]">0%</span>
         </div>
+        <button id="btn-theme" type="button" title="Đổi giao diện Sáng/Tối" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] hover:opacity-90 text-[var(--foreground)] border border-[var(--border)] cursor-pointer">🌓</button>
         <button id="btn-export" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] hover:opacity-90 text-[var(--foreground)] border border-[var(--border)] cursor-pointer">
           Xuất JSON
         </button>
@@ -55,14 +91,84 @@
 
     <!-- Navigation Tabs -->
     <nav class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto whitespace-nowrap">
-      <button data-tab="overview" class="tab-btn px-4 py-2.5 text-xs sm:text-sm cursor-pointer tab-active">1. Tổng quan &amp; Kiến trúc</button>
-      <button data-tab="tasks" class="tab-btn px-4 py-2.5 text-xs sm:text-sm cursor-pointer tab-inactive">2. Tiến độ 13 Phân hệ (Checklist Con)</button>
-      <button data-tab="kpis" class="tab-btn px-4 py-2.5 text-xs sm:text-sm cursor-pointer tab-inactive">3. Ngân sách Độ trễ &amp; KPI</button>
-      <button data-tab="logs" class="tab-btn px-4 py-2.5 text-xs sm:text-sm cursor-pointer tab-inactive">4. Nhật ký &amp; Lưu trữ</button>
+      <button data-tab="todo" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm cursor-pointer tab-active">0. My To Do</button>
+      <button data-tab="overview" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm cursor-pointer tab-inactive">1. Tổng quan &amp; Kiến trúc</button>
+      <button data-tab="tasks" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm cursor-pointer tab-inactive">2. Tiến độ 13 Phân hệ</button>
+      <button data-tab="kpis" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm cursor-pointer tab-inactive">3. Ngân sách Độ trễ &amp; KPI</button>
+      <button data-tab="logs" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm cursor-pointer tab-inactive">4. Nhật ký &amp; Lưu trữ</button>
+      <button data-tab="roadmap" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm cursor-pointer tab-inactive">5. Lộ trình AI &amp; EN/JA</button>
     </nav>
 
+    <!-- TAB 0: MS TO DO -->
+    <section id="tab-todo" class="tab-panel space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[560px]">
+        <!-- Left Sidebar: Smart Lists & Custom Lists -->
+        <aside class="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[var(--border)] bg-[var(--secondary)] p-3 flex flex-col justify-between gap-3">
+          <div class="space-y-3">
+            <div class="px-2 pt-1 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Microsoft To Do</div>
+            <div id="todo-smart-lists" class="space-y-1"></div>
+            <div class="border-t border-[var(--border)] pt-2">
+              <div class="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Danh sách (Lists)</div>
+              <div id="todo-custom-lists" class="space-y-1"></div>
+            </div>
+          </div>
+          <form id="todo-new-list-form" class="flex gap-1.5 pt-2 border-t border-[var(--border)]">
+            <input id="todo-new-list-input" type="text" placeholder="+ Danh sách mới..." class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+            <button type="submit" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer shrink-0">Thêm</button>
+          </form>
+        </aside>
+
+        <!-- Center: Task List & Quick Add -->
+        <div id="todo-center-pane" class="lg:col-span-9 p-4 flex flex-col gap-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+            <div>
+              <h2 id="todo-list-title" class="text-base font-bold text-[var(--foreground)]">☀️ My Day</h2>
+              <p id="todo-list-subtitle" class="text-xs text-[var(--muted-foreground)]"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="todo-search" type="text" placeholder="Tìm việc cần làm..." class="w-44 sm:w-56 px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+          </div>
+
+          <!-- Quick Add Form -->
+          <form id="todo-add-form" class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="text-[var(--primary)] text-base pl-1">+</span>
+              <input id="todo-add-title" type="text" required placeholder="Thêm công việc mới (nhấn Enter để lưu)..." class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none" />
+              <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer shrink-0">Thêm</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pl-6 text-xs">
+              <label class="flex items-center gap-1 cursor-pointer text-[var(--muted-foreground)]">
+                <input id="todo-add-myday" type="checkbox" checked class="accent-[var(--primary)]" /> ☀️ My Day
+              </label>
+              <label class="flex items-center gap-1 cursor-pointer text-[var(--muted-foreground)]">
+                <input id="todo-add-star" type="checkbox" class="accent-[var(--primary)]" /> ⭐ Quan trọng
+              </label>
+              <input id="todo-add-due" type="date" class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] text-xs" />
+              <select id="todo-add-list" class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] text-xs"></select>
+            </div>
+          </form>
+
+          <!-- Active Tasks -->
+          <div id="todo-items" class="space-y-1.5 flex-1 overflow-y-auto"></div>
+
+          <!-- Completed Section -->
+          <div id="todo-completed-wrap" class="hidden pt-2 border-t border-[var(--border)] space-y-1.5">
+            <button id="todo-toggle-completed" type="button" class="flex items-center gap-1.5 text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+              <span id="todo-completed-arrow">▸</span>
+              <span id="todo-completed-label">Đã hoàn thành (0)</span>
+            </button>
+            <div id="todo-completed-items" class="hidden space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Right Detail Pane (shown when a task is selected) -->
+        <aside id="todo-detail-pane" class="hidden lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[var(--border)] bg-[var(--secondary)] p-4 flex-col gap-3 min-w-0"></aside>
+      </div>
+    </section>
+
     <!-- TAB 1: OVERVIEW -->
-    <section id="tab-overview" class="tab-panel space-y-5">
+    <section id="tab-overview" class="tab-panel hidden space-y-5">
       <!-- Top Summary Stats -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
@@ -277,11 +383,35 @@
       </div>
     </section>
 
+
+    <!-- TAB 5: AI & EN/JA ROADMAP (from index (1).html) -->
+    <section id="tab-roadmap" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="rm-title" class="text-base font-bold text-[var(--foreground)]"></h2>
+            <p id="rm-sub" class="text-xs text-[var(--muted-foreground)]"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="rm-lang" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">EN</button>
+            <button id="rm-expand" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer"></button>
+            <button id="rm-reset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--error)] border border-[var(--border)] cursor-pointer"></button>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-[var(--secondary)] rounded-full overflow-hidden">
+          <div id="rm-bar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div id="rm-pct" class="text-xs font-mono text-[var(--muted-foreground)]"></div>
+      </div>
+      <div id="rm-container" class="space-y-3"></div>
+    </section>
+
     <!-- Toast notification -->
     <div id="toast" class="fixed bottom-4 right-4 hidden px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--foreground)] text-[var(--background)] shadow-lg z-50"></div>
   </div>
 
   <script>
+    if (typeof structuredClone !== 'function') window.structuredClone = x => JSON.parse(JSON.stringify(x));
     const STORAGE_KEY_V4 = 'hybrid_rag_slm_vllm_tracker_v4';
     const STORAGE_KEY_V3 = 'hybrid_rag_slm_vllm_tracker_v3';
     const STORAGE_KEY_V2 = 'hybrid_rag_slm_vllm_tracker_v2';
@@ -851,7 +981,7 @@
     };
 
     let state = loadState();
-    let activeTab = 'overview';
+    let activeTab = localStorage.getItem('ai_hub_active_tab') || 'todo';
     const expandedTasks = new Set();
 
     function loadState() {
@@ -964,6 +1094,7 @@
 
     function switchTab(tabId) {
       activeTab = tabId;
+      localStorage.setItem('ai_hub_active_tab', tabId);
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const isActive = btn.dataset.tab === tabId;
         btn.classList.toggle('tab-active', isActive);
@@ -1149,6 +1280,7 @@
                         <p class="text-xs text-[var(--muted-foreground)] leading-relaxed pl-7">${escapeHtml(t.spec)}</p>
                       </div>
                       <div class="flex items-center gap-2 shrink-0 pl-7 sm:pl-0">
+                        <button type="button" data-send-todo="${t.id}" title="Đưa vào My Day (MS To Do)" class="px-2 py-1 text-xs rounded-lg bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer shrink-0">+ My Day</button>
                         <select data-status-id="${t.id}" class="px-2.5 py-1 text-xs rounded-lg bg-[var(--background)] border ${m.badge} font-medium cursor-pointer">
                           <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>Chưa làm</option>
                           <option value="in_progress" ${t.status === 'in_progress' ? 'selected' : ''}>Đang làm</option>
@@ -1503,14 +1635,19 @@
     });
 
     document.getElementById('btn-export').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const bundle = {
+        tracker: state,
+        roadmap: { done: rmDone, lang: rmLang },
+        todo: todoState
+      };
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `hybrid-rag-slm-cs-subtasks-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `ai-engineer-hub-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Đã xuất tệp JSON tiến độ');
+      showToast('Đã xuất tệp JSON toàn bộ dữ liệu');
     });
 
     document.getElementById('input-import').addEventListener('change', e => {
@@ -1520,16 +1657,28 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          if (!Array.isArray(parsed.tasks) || !Array.isArray(parsed.kpis)) throw new Error('Invalid format');
-          if (!Array.isArray(parsed.latencyBudget)) parsed.latencyBudget = structuredClone(DEFAULT_STATE.latencyBudget);
-          parsed.tasks.forEach(t => { if (!Array.isArray(t.subtasks)) t.subtasks = []; });
-          state = parsed;
+          const trackerData = parsed.tracker ? parsed.tracker : parsed;
+          if (!Array.isArray(trackerData.tasks) || !Array.isArray(trackerData.kpis)) throw new Error('Invalid format');
+          if (!Array.isArray(trackerData.latencyBudget)) trackerData.latencyBudget = structuredClone(DEFAULT_STATE.latencyBudget);
+          trackerData.tasks.forEach(t => { if (!Array.isArray(t.subtasks)) t.subtasks = []; });
+          state = trackerData;
           saveState();
+          if (parsed.roadmap && parsed.roadmap.done) {
+            rmDone = parsed.roadmap.done;
+            if (parsed.roadmap.lang) rmLang = parsed.roadmap.lang;
+            saveRoadmap();
+          }
+          if (parsed.todo && Array.isArray(parsed.todo.tasks)) {
+            todoState = parsed.todo;
+            saveTodo();
+          }
           renderOverview();
           renderTasks();
           renderLatencyBudget();
           renderKpis();
           renderLogs();
+          renderRoadmap();
+          renderTodo();
           showToast('Đã nhập dữ liệu JSON thành công');
         } catch {
           showToast('Tệp JSON không hợp lệ');
@@ -1559,6 +1708,713 @@
     renderLatencyBudget();
     renderKpis();
     renderLogs();
+
+    // ==================== THEME (LIGHT / DARK) ====================
+    let isDark = localStorage.getItem('dk') === '1';
+    function applyTheme() {
+      document.body.classList.toggle('dark', isDark);
+    }
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      isDark = !isDark;
+      localStorage.setItem('dk', isDark ? '1' : '0');
+      applyTheme();
+    });
+    applyTheme();
+
+    // ==================== MS TO DO TASK MANAGER ====================
+    const TODO_STORAGE_KEY = 'ai_hub_todo_v1';
+    const DEFAULT_TODO = {
+      lists: [
+        { id: 'personal', name: 'Cá nhân (Personal)', builtin: true },
+        { id: 'ai_study', name: 'Học AI & CS', builtin: true },
+        { id: 'project', name: 'Dự án Hybrid RAG', builtin: true },
+        { id: 'lang', name: 'Tiếng Anh & JLPT', builtin: true }
+      ],
+      tasks: [
+        {
+          id: 'td_welcome_1',
+          title: 'Chọn 1 mục từ Lộ trình hoặc 13 Phân hệ bấm "+ My Day"',
+          listId: 'ai_study',
+          myDay: true,
+          important: true,
+          done: false,
+          dueDate: new Date().toISOString().slice(0, 10),
+          note: 'Bạn có thể thêm bước nhỏ (Steps), đặt ngày hạn (Due Date) và đánh dấu sao giống Microsoft To Do.',
+          steps: [
+            { id: 'tds_1', text: 'Mở tab 5. Lộ trình AI & EN/JA hoặc tab 2. 13 Phân hệ', done: false },
+            { id: 'tds_2', text: 'Nhấn "+ My Day" để đưa đầu mục vào danh sách hôm nay', done: false }
+          ],
+          createdAt: new Date().toISOString()
+        }
+      ]
+    };
+
+    function loadTodo() {
+      try {
+        const raw = localStorage.getItem(TODO_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.lists) && Array.isArray(parsed.tasks)) return parsed;
+        }
+      } catch {}
+      return structuredClone(DEFAULT_TODO);
+    }
+
+    let todoState = loadTodo();
+    let activeTodoView = 'myday';
+    let selectedTodoId = null;
+    let showCompletedTodo = false;
+
+    function saveTodo() {
+      localStorage.setItem(TODO_STORAGE_KEY, JSON.stringify(todoState));
+    }
+
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+    function tomorrowStr() {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function addTaskToMyDay(title, listId, stepsTexts = [], note = '') {
+      const existing = todoState.tasks.find(t => t.title === title && !t.done);
+      if (existing) {
+        existing.myDay = true;
+        saveTodo();
+        selectedTodoId = existing.id;
+        renderTodo();
+        showToast('Đã ghim lại vào My Day');
+        return;
+      }
+      const id = 'td_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      todoState.tasks.unshift({
+        id,
+        title,
+        listId: listId || 'ai_study',
+        myDay: true,
+        important: false,
+        done: false,
+        dueDate: todayStr(),
+        note,
+        steps: stepsTexts.map((txt, i) => ({ id: id + '_s' + i, text: txt, done: false })),
+        createdAt: new Date().toISOString()
+      });
+      saveTodo();
+      selectedTodoId = id;
+      renderTodo();
+      showToast('Đã thêm vào My Day (MS To Do)');
+    }
+
+    function getFilteredTodoTasks() {
+      const q = (document.getElementById('todo-search')?.value || '').trim().toLowerCase();
+      return todoState.tasks.filter(t => {
+        if (q) {
+          const inTitle = t.title.toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q);
+          const inSteps = (t.steps || []).some(s => s.text.toLowerCase().includes(q));
+          if (!inTitle && !inSteps) return false;
+        }
+        if (activeTodoView === 'myday') return t.myDay;
+        if (activeTodoView === 'important') return t.important;
+        if (activeTodoView === 'planned') return !!t.dueDate;
+        if (activeTodoView === 'completed') return t.done;
+        if (activeTodoView === 'all') return true;
+        return t.listId === activeTodoView;
+      });
+    }
+
+    function renderTodoSidebar() {
+      const smartDefs = [
+        { id: 'myday', icon: '☀️', label: 'My Day', count: todoState.tasks.filter(t => t.myDay && !t.done).length },
+        { id: 'important', icon: '⭐', label: 'Important', count: todoState.tasks.filter(t => t.important && !t.done).length },
+        { id: 'planned', icon: '📅', label: 'Planned', count: todoState.tasks.filter(t => t.dueDate && !t.done).length },
+        { id: 'all', icon: '📋', label: 'All Tasks', count: todoState.tasks.filter(t => !t.done).length },
+        { id: 'completed', icon: '✅', label: 'Completed', count: todoState.tasks.filter(t => t.done).length }
+      ];
+
+      document.getElementById('todo-smart-lists').innerHTML = smartDefs.map(s => `
+        <button type="button" data-todo-view="${s.id}" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs cursor-pointer transition-colors ${activeTodoView === s.id ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--foreground)] hover:bg-[var(--card)]'}">
+          <span class="flex items-center gap-2 truncate"><span>${s.icon}</span><span>${s.label}</span></span>
+          <span class="font-mono text-xs opacity-80">${s.count}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('todo-custom-lists').innerHTML = todoState.lists.map(l => {
+        const cnt = todoState.tasks.filter(t => t.listId === l.id && !t.done).length;
+        return `
+          <div class="flex items-center gap-1">
+            <button type="button" data-todo-view="${l.id}" class="flex-1 min-w-0 flex items-center justify-between px-2.5 py-2 rounded-lg text-xs cursor-pointer transition-colors ${activeTodoView === l.id ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--foreground)] hover:bg-[var(--card)]'}">
+              <span class="flex items-center gap-2 truncate"><span>📁</span><span class="truncate">${escapeHtml(l.name)}</span></span>
+              <span class="font-mono text-xs opacity-80">${cnt}</span>
+            </button>
+            ${!l.builtin ? `<button type="button" data-del-list="${l.id}" title="Xóa danh sách" class="px-1.5 py-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">×</button>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const listSel = document.getElementById('todo-add-list');
+      const curVal = listSel.value;
+      listSel.innerHTML = todoState.lists.map(l => `<option value="${l.id}">${escapeHtml(l.name)}</option>`).join('');
+      if (todoState.lists.some(l => l.id === activeTodoView)) listSel.value = activeTodoView;
+      else if (curVal && todoState.lists.some(l => l.id === curVal)) listSel.value = curVal;
+    }
+
+    function renderTodoTaskRow(t) {
+      const steps = t.steps || [];
+      const sDone = steps.filter(s => s.done).length;
+      const listObj = todoState.lists.find(l => l.id === t.listId);
+      const isOverdue = t.dueDate && !t.done && t.dueDate < todayStr();
+      const isSelected = selectedTodoId === t.id;
+      return `
+        <div data-select-todo="${t.id}" class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border cursor-pointer transition-colors ${isSelected ? 'border-[var(--primary)] bg-[var(--secondary)]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'}">
+          <div class="flex items-start gap-2.5 min-w-0 flex-1">
+            <button type="button" data-toggle-todo="${t.id}" aria-label="Hoàn thành" class="mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 cursor-pointer ${t.done ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--muted-foreground)] hover:border-[var(--primary)]'}">
+              ${t.done ? '<span class="text-[10px] leading-none">✓</span>' : ''}
+            </button>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-xs sm:text-sm font-medium ${t.done ? 'line-through text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">${escapeHtml(t.title)}</div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-[var(--muted-foreground)]">
+                ${listObj ? `<span>${escapeHtml(listObj.name)}</span>` : ''}
+                ${t.myDay ? `<span class="text-[var(--primary)]">☀️ My Day</span>` : ''}
+                ${t.dueDate ? `<span class="${isOverdue ? 'text-[var(--error)] font-semibold' : ''}">📅 ${escapeHtml(t.dueDate)}${isOverdue ? ' (Quá hạn)' : ''}</span>` : ''}
+                ${steps.length ? `<span>☑ ${sDone}/${steps.length}</span>` : ''}
+                ${t.note ? `<span>📝</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <button type="button" data-star-todo="${t.id}" title="Đánh dấu quan trọng" class="text-base px-1 cursor-pointer shrink-0 ${t.important ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)] hover:text-[var(--warning)]'}">
+            ${t.important ? '★' : '☆'}
+          </button>
+        </div>
+      `;
+    }
+
+    function renderTodoDetail() {
+      const center = document.getElementById('todo-center-pane');
+      const detail = document.getElementById('todo-detail-pane');
+      const t = todoState.tasks.find(x => x.id === selectedTodoId);
+      if (!t) {
+        detail.classList.add('hidden');
+        detail.classList.remove('flex');
+        center.classList.remove('lg:col-span-5');
+        center.classList.add('lg:col-span-9');
+        return;
+      }
+      center.classList.remove('lg:col-span-9');
+      center.classList.add('lg:col-span-5');
+      detail.classList.remove('hidden');
+      detail.classList.add('flex');
+
+      const steps = t.steps || [];
+      detail.innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+          <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Chi tiết công việc</span>
+          <button id="todo-close-detail" type="button" class="px-2 py-0.5 text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">×</button>
+        </div>
+
+        <div class="flex items-start gap-2 bg-[var(--card)] border border-[var(--border)] rounded-lg p-2.5">
+          <button type="button" data-toggle-todo="${t.id}" class="mt-1 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 cursor-pointer ${t.done ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--muted-foreground)]'}">
+            ${t.done ? '<span class="text-[10px]">✓</span>' : ''}
+          </button>
+          <input id="todo-detail-title" type="text" value="${escapeHtml(t.title)}" class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-semibold text-[var(--foreground)] focus:outline-none" />
+        </div>
+
+        <!-- Steps (Subtasks) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2.5 space-y-2">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">Các bước nhỏ (Steps)</div>
+          <div class="space-y-1.5">
+            ${steps.map(s => `
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                  <input type="checkbox" data-todo-step-check="${s.id}" ${s.done ? 'checked' : ''} class="accent-[var(--primary)] cursor-pointer" />
+                  <span class="${s.done ? 'line-through text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">${escapeHtml(s.text)}</span>
+                </label>
+                <button type="button" data-todo-step-del="${s.id}" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer px-1">×</button>
+              </div>
+            `).join('')}
+          </div>
+          <form id="todo-add-step-form" class="flex gap-1.5 pt-1">
+            <input id="todo-add-step-input" type="text" placeholder="+ Thêm bước..." class="flex-1 min-w-0 px-2 py-1 text-xs rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            <button type="submit" class="px-2.5 py-1 text-xs rounded bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">Thêm</button>
+          </form>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <button id="todo-detail-myday" type="button" class="px-2.5 py-2 rounded-lg border text-left cursor-pointer ${t.myDay ? 'border-[var(--primary)] bg-[var(--card)] text-[var(--primary)] font-semibold' : 'border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]'}">
+            ☀️ ${t.myDay ? 'Đã trong My Day' : 'Thêm vào My Day'}
+          </button>
+          <button id="todo-detail-star" type="button" class="px-2.5 py-2 rounded-lg border text-left cursor-pointer ${t.important ? 'border-[var(--warning)] bg-[var(--card)] text-[var(--warning)] font-semibold' : 'border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]'}">
+            ${t.important ? '★ Quan trọng' : '☆ Đánh dấu sao'}
+          </button>
+        </div>
+
+        <!-- Due Date & List -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2.5 space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[var(--muted-foreground)]">📅 Hạn chót:</span>
+            <div class="flex items-center gap-1">
+              <button type="button" data-due-preset="today" class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Hôm nay</button>
+              <button type="button" data-due-preset="tomorrow" class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Ngày mai</button>
+              <button type="button" data-due-preset="clear" class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Xóa</button>
+            </div>
+          </div>
+          <input id="todo-detail-due" type="date" value="${t.dueDate || ''}" class="w-full px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[var(--muted-foreground)]">📁 Danh sách:</span>
+            <select id="todo-detail-list" class="flex-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              ${todoState.lists.map(l => `<option value="${l.id}" ${l.id === t.listId ? 'selected' : ''}>${escapeHtml(l.name)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <textarea id="todo-detail-note" rows="4" placeholder="Ghi chú..." class="w-full px-2.5 py-2 text-xs rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">${escapeHtml(t.note || '')}</textarea>
+
+        <div class="flex items-center justify-between pt-1 text-xs text-[var(--muted-foreground)]">
+          <span>Tạo: ${t.createdAt ? new Date(t.createdAt).toLocaleDateString('vi-VN') : ''}</span>
+          <button id="todo-detail-delete" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--error)] hover:opacity-80 cursor-pointer">Xóa công việc</button>
+        </div>
+      `;
+
+      document.getElementById('todo-close-detail').onclick = () => { selectedTodoId = null; renderTodo(); };
+      document.getElementById('todo-detail-title').onchange = e => {
+        const val = e.target.value.trim();
+        if (val) { t.title = val; saveTodo(); renderTodo(); }
+      };
+      document.getElementById('todo-detail-myday').onclick = () => { t.myDay = !t.myDay; saveTodo(); renderTodo(); };
+      document.getElementById('todo-detail-star').onclick = () => { t.important = !t.important; saveTodo(); renderTodo(); };
+      document.getElementById('todo-detail-due').onchange = e => { t.dueDate = e.target.value; saveTodo(); renderTodo(); };
+      document.getElementById('todo-detail-list').onchange = e => { t.listId = e.target.value; saveTodo(); renderTodo(); };
+      document.getElementById('todo-detail-note').onchange = e => { t.note = e.target.value; saveTodo(); };
+      document.getElementById('todo-detail-delete').onclick = () => {
+        todoState.tasks = todoState.tasks.filter(x => x.id !== t.id);
+        selectedTodoId = null;
+        saveTodo();
+        renderTodo();
+        showToast('Đã xóa công việc');
+      };
+      detail.querySelectorAll('[data-due-preset]').forEach(b => {
+        b.onclick = () => {
+          const p = b.dataset.duePreset;
+          t.dueDate = p === 'today' ? todayStr() : p === 'tomorrow' ? tomorrowStr() : '';
+          saveTodo();
+          renderTodo();
+        };
+      });
+      detail.querySelectorAll('[data-todo-step-check]').forEach(chk => {
+        chk.onchange = () => {
+          const st = t.steps.find(s => s.id === chk.dataset.todoStepCheck);
+          if (st) { st.done = chk.checked; saveTodo(); renderTodo(); }
+        };
+      });
+      detail.querySelectorAll('[data-todo-step-del]').forEach(btn => {
+        btn.onclick = () => {
+          t.steps = t.steps.filter(s => s.id !== btn.dataset.todoStepDel);
+          saveTodo();
+          renderTodo();
+        };
+      });
+      document.getElementById('todo-add-step-form').onsubmit = e => {
+        e.preventDefault();
+        const inp = document.getElementById('todo-add-step-input');
+        const txt = inp.value.trim();
+        if (!txt) return;
+        if (!Array.isArray(t.steps)) t.steps = [];
+        t.steps.push({ id: 'tds_' + Date.now(), text: txt, done: false });
+        saveTodo();
+        renderTodo();
+      };
+    }
+
+    function renderTodo() {
+      renderTodoSidebar();
+      const titleMap = {
+        myday: '☀️ My Day',
+        important: '⭐ Important',
+        planned: '📅 Planned',
+        all: '📋 All Tasks',
+        completed: '✅ Completed'
+      };
+      const listObj = todoState.lists.find(l => l.id === activeTodoView);
+      document.getElementById('todo-list-title').textContent = titleMap[activeTodoView] || (listObj ? '📁 ' + listObj.name : 'Tasks');
+      document.getElementById('todo-list-subtitle').textContent = activeTodoView === 'myday'
+        ? new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+        : '';
+
+      const all = getFilteredTodoTasks();
+      const active = activeTodoView === 'completed' ? all : all.filter(t => !t.done);
+      const completed = activeTodoView === 'completed' ? [] : all.filter(t => t.done);
+
+      const itemsEl = document.getElementById('todo-items');
+      itemsEl.innerHTML = active.length
+        ? active.map(renderTodoTaskRow).join('')
+        : `<div class="py-8 text-center text-xs text-[var(--muted-foreground)]">Chưa có công việc nào trong mục này.</div>`;
+
+      const compWrap = document.getElementById('todo-completed-wrap');
+      const compItems = document.getElementById('todo-completed-items');
+      if (completed.length) {
+        compWrap.classList.remove('hidden');
+        document.getElementById('todo-completed-label').textContent = `Đã hoàn thành (${completed.length})`;
+        document.getElementById('todo-completed-arrow').textContent = showCompletedTodo ? '▾' : '▸';
+        compItems.classList.toggle('hidden', !showCompletedTodo);
+        compItems.innerHTML = completed.map(renderTodoTaskRow).join('');
+      } else {
+        compWrap.classList.add('hidden');
+      }
+
+      renderTodoDetail();
+    }
+
+    // To Do Event Delegation
+    document.getElementById('tab-todo').addEventListener('click', e => {
+      const viewBtn = e.target.closest('[data-todo-view]');
+      if (viewBtn) {
+        activeTodoView = viewBtn.dataset.todoView;
+        renderTodo();
+        return;
+      }
+      const delListBtn = e.target.closest('[data-del-list]');
+      if (delListBtn) {
+        const lid = delListBtn.dataset.delList;
+        todoState.lists = todoState.lists.filter(l => l.id !== lid);
+        todoState.tasks.forEach(t => { if (t.listId === lid) t.listId = 'personal'; });
+        if (activeTodoView === lid) activeTodoView = 'myday';
+        saveTodo();
+        renderTodo();
+        return;
+      }
+      const toggleBtn = e.target.closest('[data-toggle-todo]');
+      if (toggleBtn) {
+        e.stopPropagation();
+        const t = todoState.tasks.find(x => x.id === toggleBtn.dataset.toggleTodo);
+        if (t) { t.done = !t.done; saveTodo(); renderTodo(); }
+        return;
+      }
+      const starBtn = e.target.closest('[data-star-todo]');
+      if (starBtn) {
+        e.stopPropagation();
+        const t = todoState.tasks.find(x => x.id === starBtn.dataset.starTodo);
+        if (t) { t.important = !t.important; saveTodo(); renderTodo(); }
+        return;
+      }
+      const row = e.target.closest('[data-select-todo]');
+      if (row) {
+        selectedTodoId = row.dataset.selectTodo;
+        renderTodo();
+      }
+    });
+
+    document.getElementById('todo-toggle-completed').addEventListener('click', () => {
+      showCompletedTodo = !showCompletedTodo;
+      renderTodo();
+    });
+    document.getElementById('todo-search').addEventListener('input', renderTodo);
+
+    document.getElementById('todo-add-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('todo-add-title').value.trim();
+      if (!title) return;
+      const id = 'td_' + Date.now();
+      todoState.tasks.unshift({
+        id,
+        title,
+        listId: document.getElementById('todo-add-list').value || 'personal',
+        myDay: document.getElementById('todo-add-myday').checked || activeTodoView === 'myday',
+        important: document.getElementById('todo-add-star').checked || activeTodoView === 'important',
+        done: false,
+        dueDate: document.getElementById('todo-add-due').value || '',
+        note: '',
+        steps: [],
+        createdAt: new Date().toISOString()
+      });
+      document.getElementById('todo-add-title').value = '';
+      saveTodo();
+      renderTodo();
+    });
+
+    document.getElementById('todo-new-list-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('todo-new-list-input');
+      const name = inp.value.trim();
+      if (!name) return;
+      const id = 'lst_' + Date.now();
+      todoState.lists.push({ id, name, builtin: false });
+      activeTodoView = id;
+      inp.value = '';
+      saveTodo();
+      renderTodo();
+    });
+
+    // Send Subsystem Task to MS To Do
+    document.getElementById('tasks-container').addEventListener('click', e => {
+      const btn = e.target.closest('[data-send-todo]');
+      if (!btn) return;
+      const task = state.tasks.find(t => t.id === btn.dataset.sendTodo);
+      if (!task) return;
+      const listId = task.stream === 'cs9' ? 'lang' : (['offline1','offline2','online','infra'].includes(task.stream) ? 'project' : 'ai_study');
+      addTaskToMyDay(`[${task.code}] ${task.title}`, listId, (task.subtasks || []).map(s => s.text), task.spec);
+    });
+
+    // ==================== AI & EN/JA ROADMAP (MERGED) ====================
+    const RM_UI = {
+      t: { vi: 'Lộ trình AI Systems / LLM Engineer & Ngoại ngữ', en: 'AI Systems / LLM Engineer & Languages Roadmap' },
+      s: { vi: '8 thẻ lộ trình (4 giai đoạn AI + Phỏng vấn + Tiếng Anh + JLPT N3/N2). Tiến độ lưu trong trình duyệt.', en: '8 roadmap cards (4 AI phases + Interview + English + JLPT N3/N2). Progress saved in browser.' },
+      rs: { vi: 'Đặt lại lộ trình', en: 'Reset roadmap' },
+      pt: { vi: 'Hoàn thành', en: 'Completed' },
+      cf: { vi: 'Xóa toàn bộ tiến độ lộ trình?', en: 'Clear all roadmap progress?' },
+      goal: { vi: 'Mục tiêu', en: 'Goal' },
+      out: { vi: 'Đầu ra', en: 'Deliverable' },
+      gh: { vi: 'Cần chứng minh trên GitHub', en: 'Prove on GitHub' }
+    };
+    const RM_ALL=[
+{id:'p1',dur:{vi:'1.5 – 2 tháng',en:'1.5 – 2 months'},vi:'Giai đoạn 1: Nền tảng PyTorch, Transformer & Linux/GPU',en:'Phase 1: PyTorch, Transformer & Linux/GPU Foundations',
+gh:{vi:'Viết lại Transformer + KV Cache bằng PyTorch thuần, benchmark tốc độ GPU.',en:'Rewrite Transformer + KV Cache in pure PyTorch, benchmark GPU speed.'},
+items:[
+['Toán & DL cốt lõi: đại số tuyến tính, backprop, gradient descent, AdamW, cosine LR scheduler','Core math & DL: linear algebra, backprop, gradient descent, AdamW, cosine LR scheduler'],
+['PyTorch thực chiến: cpu/cuda, autograd, custom Dataset/DataLoader, mixed precision (fp16, bf16)','Practical PyTorch: cpu/cuda, autograd, custom Dataset/DataLoader, mixed precision (fp16, bf16)'],
+['Cài đặt từ đầu: Self-Attention, Multi-Head Attention, RoPE, LayerNorm/RMSNorm','Implement from scratch: Self-Attention, Multi-Head Attention, RoPE, LayerNorm/RMSNorm'],
+['KV Cache và giải mã: Greedy, Top-k, Top-p, Beam Search','KV Cache and decoding: Greedy, Top-k, Top-p, Beam Search'],
+['Linux & Container: dòng lệnh, nvidia-smi, Docker, tối ưu môi trường Python','Linux & containers: CLI, nvidia-smi, Docker, Python env optimisation']],
+project:{t:{vi:'Dự án 1 — Xây dựng Mini-GPT từ số 0',en:'Project 1 — Build Mini-GPT from scratch'},
+goal:{vi:'Viết lại Decoder-only Transformer (như Llama/Qwen) bằng PyTorch thuần, không dùng thư viện transformers ở phần lõi.',en:'Rewrite a decoder-only Transformer (Llama/Qwen-like) in pure PyTorch, no HF transformers in the core.'},
+out:{vi:'Huấn luyện trên tập văn bản nhỏ; đo tokens/second trước và sau khi tự cài KV Cache.',en:'Train on a small text corpus; measure tokens/second before and after your own KV Cache.'}}},
+{id:'p2',dur:{vi:'1.5 – 2 tháng',en:'1.5 – 2 months'},vi:'Giai đoạn 2: Hybrid RAG & Dữ liệu doanh nghiệp',en:'Phase 2: Hybrid RAG & Enterprise Data',
+gh:{vi:'Pipeline xử lý tài liệu + Hybrid Search + Reranker kèm bảng đo Recall/MRR.',en:'Document pipeline + Hybrid Search + Reranker with Recall/MRR table.'},
+items:[
+['Parsing PDF phức tạp (bảng, công thức); chunking ngữ nghĩa/phân cấp thay vì cắt cứng','Parse complex PDFs (tables, formulas); semantic/hierarchical chunking instead of fixed-size'],
+['Hybrid Search: BM25 + Dense Embeddings (FAISS/Qdrant), gộp bằng Reciprocal Rank Fusion','Hybrid Search: BM25 + dense embeddings (FAISS/Qdrant), merged with Reciprocal Rank Fusion'],
+['Reranking bằng Cross-Encoder','Reranking with a Cross-Encoder'],
+['Query Transformation: HyDE, Multi-query','Query transformation: HyDE, multi-query'],
+['Trích xuất thực thể/quan hệ (GraphRAG cơ bản)','Entity/relation extraction (basic GraphRAG)']],
+project:{t:{vi:'Dự án 2 — Hệ thống Hỏi đáp Tài liệu Kỹ thuật Độ chính xác cao',en:'Project 2 — High-accuracy Technical Document Q&A'},
+goal:{vi:'Pipeline RAG hoàn chỉnh (FastAPI + Qdrant/FAISS) cho bộ tài liệu chuyên ngành (luật, y tế, kỹ thuật).',en:'Full RAG pipeline (FastAPI + Qdrant/FAISS) on a domain corpus (legal, medical, technical).'},
+out:{vi:'So sánh Recall@5 và MRR giữa 3 cấu hình: Vector Search, Hybrid (BM25 + Vector), Hybrid + Reranker.',en:'Compare Recall@5 and MRR across 3 setups: Vector Search, Hybrid (BM25 + Vector), Hybrid + Reranker.'}}},
+{id:'p3',dur:{vi:'2 – 2.5 tháng',en:'2 – 2.5 months'},vi:'Giai đoạn 3: Fine-tuning & Căn chỉnh hành vi (Post-training)',en:'Phase 3: Fine-tuning & Alignment (Post-training)',
+gh:{vi:'Pipeline CPT/SFT/DPO với QLoRA cho mô hình nhỏ, giảm ảo giác và ép chuẩn đầu ra.',en:'CPT/SFT/DPO pipeline with QLoRA for small models, less hallucination, enforced output format.'},
+items:[
+['PEFT: toán của LoRA/QLoRA (NF4 4-bit, phân rã hạng thấp)','PEFT: math behind LoRA/QLoRA (NF4 4-bit, low-rank decomposition)'],
+['Giảm VRAM: Gradient Checkpointing, Gradient Accumulation','VRAM reduction: Gradient Checkpointing, Gradient Accumulation'],
+['Dữ liệu chất lượng: lọc nhiễu, deduplication, dữ liệu tổng hợp, Knowledge Distillation','Quality data: noise filtering, deduplication, synthetic data, knowledge distillation'],
+['Quy trình CPT → SFT → Preference Optimization (DPO/GRPO)','Pipeline CPT → SFT → Preference Optimization (DPO/GRPO)'],
+['Fine-tune mô hình nhỏ 1.5B – 8B đạt hiệu năng gần mô hình lớn','Fine-tune 1.5B – 8B models to approach large-model performance']],
+project:{t:{vi:'Dự án 3 — Chưng cất & Tinh chỉnh Small Language Model chuyên biệt',en:'Project 3 — Distill & Fine-tune a Specialised Small Language Model'},
+goal:{vi:'Dùng Qwen 1.7B/3B hoặc Llama 3.2 3B cho tác vụ cấu trúc khắt khe (sinh SQL, trích xuất JSON, tạo câu hỏi trắc nghiệm).',en:'Use Qwen 1.7B/3B or Llama 3.2 3B on a strict structured task (SQL generation, JSON extraction, MCQ generation).'},
+out:{vi:'SFT + DPO trên GPU phổ thông (Colab/server cá nhân); chứng minh vượt mô hình gốc về schema validity và độ chính xác.',en:'SFT + DPO on commodity GPU (Colab/personal server); show gains over base model in schema validity and accuracy.'}}},
+{id:'p4',dur:{vi:'1.5 – 2.5 tháng',en:'1.5 – 2.5 months'},vi:'Giai đoạn 4: Tối ưu Inference, Evals & Vận hành Production',en:'Phase 4: Inference Optimisation, Evals & Production',
+gh:{vi:'Triển khai vLLM/SGLang lượng tử hóa, CI/CD Evals tự động, giám sát độ trễ/chi phí.',en:'Quantised vLLM/SGLang deployment, automated CI/CD Evals, latency/cost monitoring.'},
+items:[
+['PagedAttention, Continuous Batching, Speculative Decoding','PagedAttention, Continuous Batching, Speculative Decoding'],
+['Serving với vLLM, SGLang hoặc TensorRT-LLM','Serving with vLLM, SGLang or TensorRT-LLM'],
+['Lượng tử hóa: AWQ, GPTQ, GGUF/FP8','Quantisation: AWQ, GPTQ, GGUF/FP8'],
+['Automated Evals: Golden Dataset, LLM-as-a-Judge có kiểm soát, Validation Gate trước production','Automated Evals: Golden Dataset, controlled LLM-as-a-Judge, validation gate before production'],
+['LLMOps: tracing (OpenTelemetry, Langfuse), Model Routing & Fallback, semantic caching','LLMOps: tracing (OpenTelemetry, Langfuse), model routing & fallback, semantic caching'],
+['Bảo mật: tường lửa chống Prompt Injection','Security: Prompt Injection firewall']],
+project:{t:{vi:'Dự án 4 — Hạ tầng Serving & Định tuyến AI Đa mô hình Chịu tải cao',en:'Project 4 — High-load Serving & Multi-model Routing Infrastructure'},
+goal:{vi:'Đóng gói mô hình fine-tune ở GĐ3 bằng vLLM (AWQ/FP8) + Gateway điều phối thông minh.',en:'Package the Phase 3 model with vLLM (AWQ/FP8) + a smart routing gateway.'},
+out:{vi:'Yêu cầu dễ → model local rẻ, khó → API ngoài; dashboard TTFT, throughput, chi phí/1.000 request; load test hàng trăm kết nối đồng thời.',en:'Easy requests → cheap local model, hard → external API; dashboard for TTFT, throughput, cost/1,000 requests; load test with hundreds of concurrent connections.'}}}
+,{id:'p5',dur:{vi:'Song song & 1 – 2 tháng cuối',en:'In parallel & final 1 – 2 months'},vi:'Bổ sung: Phỏng vấn Big Tech & Portfolio',en:'Bonus: Big Tech Interview & Portfolio',
+gh:{vi:'4 repo dự án có README, benchmark và demo.',en:'4 project repos with README, benchmarks and demos.'},
+items:[
+['Coding: giải 200+ bài LeetCode, tập trung mức medium','Coding: solve 200+ LeetCode problems, mostly medium'],
+['Lý thuyết ML/DL & LLM: ôn ~100 câu hỏi hay gặp','ML/DL & LLM theory: review ~100 common questions'],
+['ML System Design: luyện 10 bài (RAG, recsys, chatbot LLM, serving) có bấm giờ','ML System Design: practice 10 timed problems (RAG, recsys, LLM chatbot, serving)'],
+['Behavioral: chuẩn bị 6 câu chuyện theo mẫu STAR','Behavioral: prepare 6 stories using STAR'],
+['Portfolio: 4 dự án trên GitHub, mỗi repo có README, số liệu benchmark, demo','Portfolio: 4 GitHub projects, each with README, benchmark numbers, demo'],
+['Đóng góp open-source (PyTorch, Hugging Face, vLLM...)','Open-source contributions (PyTorch, Hugging Face, vLLM...)'],
+['Viết blog kỹ thuật hoặc tái hiện một paper','Write a technical blog or reproduce a paper'],
+['Mock interview ≥ 5 lần; networking & xin referral','≥ 5 mock interviews; networking & referrals'],
+['CV 1 trang nêu số liệu cụ thể (tokens/s, Recall@5, chi phí/1.000 request)','1-page CV with concrete metrics (tokens/s, Recall@5, cost/1,000 requests)']],
+project:{t:{vi:'Hoàn thiện hồ sơ ứng tuyển',en:'Finalise your application package'},
+goal:{vi:'Biến 4 dự án thành câu chuyện kỹ thuật rõ ràng cho CV và phỏng vấn.',en:'Turn the 4 projects into clear technical stories for CV and interviews.'},
+out:{vi:'GitHub gọn gàng, CV, blog, và đã qua ít nhất 5 buổi mock interview.',en:'Clean GitHub, CV, blog, and at least 5 mock interviews done.'}}},{"id": "e1", "dur": {"vi": "Song song suốt lộ trình", "en": "In parallel throughout"}, "vi": "Ngoại ngữ: Tiếng Anh giao tiếp", "en": "Languages: Conversational English", "gh": {"vi": "Giao tiếp tự tin trong tình huống hằng ngày.", "en": "Communicate confidently in daily situations."}, "items": [["Nghe hiểu hằng ngày", "Daily listening comprehension"], ["Nói & phát âm", "Speaking & pronunciation"], ["Từ vựng & ngữ pháp thông dụng", "Everyday vocabulary & grammar"], ["Đọc & viết", "Reading & writing"], ["Hội thoại thực tế", "Real-life conversation"]]},{"id": "n3", "dur": {"vi": "4 – 6 tháng", "en": "4 – 6 months"}, "vi": "Tiếng Nhật: JLPT N3", "en": "Japanese: JLPT N3", "gh": {"vi": "Đạt từ 95/180 điểm tại kỳ thi N3 chính thức.", "en": "Score 95/180+ in the official N3 exam."}, "items": [["Chữ Hán N3", "Kanji N3"], ["Từ vựng N3", "Vocabulary N3"], ["Ngữ pháp N3", "Grammar N3"], ["Đọc hiểu N3", "Reading N3"], ["Nghe N3", "Listening N3"], ["Thi thử N3", "Mock exams N3"]]},{"id": "n2", "dur": {"vi": "6 – 9 tháng", "en": "6 – 9 months"}, "vi": "Tiếng Nhật: JLPT N2", "en": "Japanese: JLPT N2", "gh": {"vi": "Đạt từ 90/180 điểm tại kỳ thi N2 chính thức.", "en": "Score 90/180+ in the official N2 exam."}, "items": [["Chữ Hán N2", "Kanji N2"], ["Từ vựng N2", "Vocabulary N2"], ["Ngữ pháp N2", "Grammar N2"], ["Đọc hiểu N2", "Reading N2"], ["Nghe N2", "Listening N2"], ["Thi thử N2", "Mock exams N2"]]}];
+    const RM_S={e1_0:["Chọn 2 podcast/kênh video phù hợp trình độ|Pick 2 podcasts/video channels at your level", "Nghe 20 phút/ngày có phụ đề rồi bỏ phụ đề|Listen 20 min/day with subtitles, then without", "Shadowing 10 phút/ngày|Shadow 10 min/day", "Ghi chép 5 cụm từ mới mỗi tuần|Note 5 new phrases each week"],
+e1_1:["Học bảng IPA và các âm khó|Learn the IPA chart and difficult sounds", "Tự nói 5 phút/ngày về một chủ đề|Speak 5 min/day on a topic", "Ghi âm và so sánh với bản mẫu|Record and compare with a model", "Trao đổi với đối tác hoặc gia sư 1 lần/tuần|Practise with a partner or tutor weekly"],
+e1_2:["Học 2000 từ thông dụng bằng flashcard|Learn 2,000 common words with flashcards", "Ôn các thì cơ bản và câu điều kiện|Review core tenses and conditionals", "Học 50 collocation phổ biến|Learn 50 common collocations", "Làm bài kiểm tra từ vựng hằng tháng|Take a monthly vocabulary quiz"],
+e1_3:["Đọc 1 bài tin hoặc blog mỗi ngày|Read one news/blog article per day", "Viết nhật ký 5 câu mỗi ngày|Write a 5-sentence journal daily", "Viết các email ngắn thường gặp|Write common short emails", "Nhờ người sửa bài viết 1 lần/tuần|Get writing corrected weekly"],
+e1_4:["Chuẩn bị tự giới thiệu 1 phút|Prepare a 1-minute self-introduction", "Luyện hỏi đáp các tình huống thường gặp|Practise common Q&A situations", "Kể một câu chuyện ngắn 2 phút|Tell a short 2-minute story", "Tham gia buổi hội thoại nhóm hoặc họp đơn giản|Join a group conversation or simple meeting"],
+n3_0:["Học 30 chữ/tuần theo bộ thủ (~370 chữ)|Learn 30 kanji/week by radical (~370 chữ)", "Ôn bằng flashcard Anki mỗi ngày|Review with Anki flashcards daily", "Kiểm tra cách đọc on/kun|Test on/kun readings", "Làm bài tập chọn cách đọc và cách viết|Do reading and writing exercises", "Quiz tổng hợp cuối mỗi nhóm|Cumulative quiz after each group"],
+n3_1:["Học ~3.750 từ theo chủ đề|Learn ~3.750 từ by topic", "Học 20 từ mới mỗi ngày|Learn 20 new words/day", "Đặt câu với từ mới|Write sentences with new words", "Ôn cách quãng (SRS)|Spaced-repetition review", "Làm bài kiểm tra từ vựng dạng JLPT|Take JLPT-style vocabulary tests"],
+n3_2:["Học ~190 mẫu ngữ pháp|Learn ~190 grammar patterns", "Tự đặt 3 câu cho mỗi mẫu|Write 3 sentences per pattern", "Phân biệt các mẫu dễ nhầm|Distinguish confusable patterns", "Làm bài tập sắp xếp câu và điền chỗ trống|Do sentence-ordering and fill-in exercises"],
+n3_3:["Đọc đoạn ngắn, rồi vừa, rồi dài|Read short, then medium, then long passages", "Luyện đọc lướt để tìm thông tin|Practise skimming for information", "Làm 10 đề đọc có bấm giờ|Do 10 timed reading sets", "Ghi lại từ và ngữ pháp mới gặp|Log new words/grammar encountered"],
+n3_4:["Nghe NHK Easy hoặc podcast phù hợp|Listen to NHK Easy or suitable podcasts", "Luyện chép chính tả 10 phút/ngày|Dictation 10 min/day", "Làm các dạng bài nghe JLPT|Do JLPT listening question types", "Làm 10 đề nghe có bấm giờ|Do 10 timed listening sets"],
+n3_5:["Làm 1 đề đầy đủ có bấm giờ|Take one full timed exam", "Chấm điểm và phân tích lỗi sai|Score and analyse mistakes", "Ôn lại điểm yếu trong 1 tuần|Review weak areas for a week", "Làm tối thiểu 5 đề đủ các phần, đạt từ 60%|Take at least 5 full exams scoring 60%+"],
+n2_0:["Học 30 chữ/tuần theo bộ thủ (~1.000 chữ tích lũy)|Learn 30 kanji/week by radical (~1.000 chữ tích lũy)", "Ôn bằng flashcard Anki mỗi ngày|Review with Anki flashcards daily", "Kiểm tra cách đọc on/kun|Test on/kun readings", "Làm bài tập chọn cách đọc và cách viết|Do reading and writing exercises", "Quiz tổng hợp cuối mỗi nhóm|Cumulative quiz after each group"],
+n2_1:["Học ~6.000 từ tích lũy theo chủ đề|Learn ~6.000 từ tích lũy by topic", "Học 20 từ mới mỗi ngày|Learn 20 new words/day", "Đặt câu với từ mới|Write sentences with new words", "Ôn cách quãng (SRS)|Spaced-repetition review", "Làm bài kiểm tra từ vựng dạng JLPT|Take JLPT-style vocabulary tests"],
+n2_2:["Học ~190 mẫu ngữ pháp|Learn ~190 grammar patterns", "Tự đặt 3 câu cho mỗi mẫu|Write 3 sentences per pattern", "Phân biệt các mẫu dễ nhầm|Distinguish confusable patterns", "Làm bài tập sắp xếp câu và điền chỗ trống|Do sentence-ordering and fill-in exercises"],
+n2_3:["Đọc đoạn ngắn, rồi vừa, rồi dài|Read short, then medium, then long passages", "Luyện đọc lướt để tìm thông tin|Practise skimming for information", "Làm 10 đề đọc có bấm giờ|Do 10 timed reading sets", "Ghi lại từ và ngữ pháp mới gặp|Log new words/grammar encountered"],
+n2_4:["Nghe NHK Easy hoặc podcast phù hợp|Listen to NHK Easy or suitable podcasts", "Luyện chép chính tả 10 phút/ngày|Dictation 10 min/day", "Làm các dạng bài nghe JLPT|Do JLPT listening question types", "Làm 10 đề nghe có bấm giờ|Do 10 timed listening sets"],
+n2_5:["Làm 1 đề đầy đủ có bấm giờ|Take one full timed exam", "Chấm điểm và phân tích lỗi sai|Score and analyse mistakes", "Ôn lại điểm yếu trong 1 tuần|Review weak areas for a week", "Làm tối thiểu 5 đề đủ các phần, đạt từ 60%|Take at least 5 full exams scoring 60%+"],
+
+p1_0:['Ôn nhân ma trận, broadcasting bằng NumPy|Review matrix multiplication and broadcasting in NumPy','Tự tính tay backprop cho MLP 2 lớp|Hand-derive backprop for a 2-layer MLP','Cài gradient descent từ đầu và vẽ đường loss|Implement gradient descent from scratch and plot loss','Cài AdamW và so sánh với SGD|Implement AdamW and compare with SGD','Thêm cosine LR scheduler có warmup|Add a cosine LR scheduler with warmup'],
+p1_1:['Chuyển tensor/model giữa cpu và cuda|Move tensors/models between cpu and cuda','Hiểu autograd: requires_grad, backward, no_grad|Understand autograd: requires_grad, backward, no_grad','Viết custom Dataset/DataLoader|Write a custom Dataset/DataLoader','Bật mixed precision fp16/bf16 với autocast + GradScaler|Enable fp16/bf16 mixed precision with autocast + GradScaler','Đo VRAM và tốc độ trước/sau mixed precision|Measure VRAM and speed before/after mixed precision'],
+p1_2:['Cài Scaled Dot-Product Self-Attention + causal mask|Implement scaled dot-product self-attention + causal mask','Mở rộng thành Multi-Head Attention|Extend to Multi-Head Attention','Cài RoPE và kiểm tra tính đúng|Implement RoPE and verify correctness','Cài LayerNorm và RMSNorm|Implement LayerNorm and RMSNorm','Ghép thành một Transformer block hoàn chỉnh|Assemble a full Transformer block'],
+p1_3:['Cài KV Cache cho attention|Implement KV Cache for attention','Benchmark tokens/s có và không có cache|Benchmark tokens/s with and without cache','Cài Greedy và Top-k sampling|Implement Greedy and Top-k sampling','Cài Top-p (nucleus) và temperature|Implement Top-p (nucleus) and temperature','Cài Beam Search|Implement Beam Search'],
+p1_4:['Thành thạo lệnh Linux: grep, tmux, ssh, ps|Master Linux commands: grep, tmux, ssh, ps','Theo dõi GPU bằng nvidia-smi|Monitor GPU with nvidia-smi','Viết Dockerfile cho môi trường PyTorch + CUDA|Write a Dockerfile for a PyTorch + CUDA env','Chạy container với --gpus và mount volume|Run a container with --gpus and volume mounts','Quản lý môi trường Python (venv/uv) và lockfile|Manage Python envs (venv/uv) and lockfiles'],
+p2_0:['Trích xuất văn bản từ PDF đơn giản|Extract text from simple PDFs','Trích bảng biểu từ PDF phức tạp|Extract tables from complex PDFs','Xử lý công thức/hình ảnh (OCR/layout)|Handle formulas/images (OCR/layout)','Cài chunking cố định làm baseline|Implement fixed-size chunking as a baseline','Cài chunking ngữ nghĩa/phân cấp và so sánh|Implement semantic/hierarchical chunking and compare'],
+p2_1:['Cài BM25 trên tập chunk|Implement BM25 over the chunks','Tạo embedding và lập chỉ mục FAISS hoặc Qdrant|Create embeddings and index with FAISS or Qdrant','Cài dense retrieval và kiểm tra top-k|Implement dense retrieval and inspect top-k','Cài Reciprocal Rank Fusion|Implement Reciprocal Rank Fusion','Đo Recall@5, MRR của hybrid so với từng loại|Measure Recall@5, MRR of hybrid vs each alone'],
+p2_2:['Tạo bộ dữ liệu đánh giá câu hỏi–tài liệu|Build a question–document eval set','Chạy Cross-Encoder rerank top-20 → top-5|Run Cross-Encoder rerank top-20 → top-5','So sánh các mô hình reranker|Compare reranker models','Đo độ trễ thêm vào và đánh đổi|Measure added latency and trade-offs'],
+p2_3:['Cài HyDE|Implement HyDE','Cài Multi-query và gộp kết quả|Implement multi-query and merge results','Đo tác động lên Recall@5|Measure impact on Recall@5','Xác định trường hợp truy vấn biến đổi gây hại|Identify cases where transformation hurts'],
+p2_4:['Trích xuất thực thể bằng LLM|Extract entities with an LLM','Trích xuất quan hệ thành bộ ba (triple)|Extract relations as triples','Dựng đồ thị bằng networkx hoặc Neo4j|Build a graph with networkx or Neo4j','Truy vấn đồ thị để bổ sung ngữ cảnh cho RAG|Query the graph to enrich RAG context'],
+p3_0:['Hiểu phân rã hạng thấp W = W0 + BA|Understand low-rank decomposition W = W0 + BA','Tự cài lớp LoRA đơn giản|Implement a simple LoRA layer','Hiểu lượng tử hóa NF4 4-bit|Understand NF4 4-bit quantisation','Fine-tune QLoRA bằng peft + bitsandbytes|Fine-tune with QLoRA via peft + bitsandbytes','Thử các rank/alpha khác nhau|Experiment with different rank/alpha'],
+p3_1:['Bật Gradient Checkpointing và đo VRAM|Enable Gradient Checkpointing and measure VRAM','Dùng Gradient Accumulation để tăng batch hiệu dụng|Use Gradient Accumulation for larger effective batch','Lập bảng VRAM theo cấu hình|Tabulate VRAM per configuration','Chọn cấu hình vừa GPU phổ thông|Pick a config that fits a commodity GPU'],
+p3_2:['Lọc nhiễu và dữ liệu kém chất lượng|Filter noisy and low-quality data','Khử trùng lặp (MinHash/exact)|Deduplicate (MinHash/exact)','Sinh dữ liệu tổng hợp bằng mô hình lớn|Generate synthetic data with a large model','Chưng cất tri thức từ mô hình lớn sang nhỏ|Distil knowledge from large to small model','Kiểm tra chất lượng dữ liệu bằng mẫu thủ công|Spot-check data quality manually'],
+p3_3:['Continued Pre-training trên dữ liệu miền|Continued pre-training on domain data','SFT với chat template đúng|SFT with the correct chat template','Tạo cặp ưa thích chosen/rejected|Build chosen/rejected preference pairs','Chạy DPO (hoặc GRPO)|Run DPO (or GRPO)','So sánh trước/sau từng bước|Compare before/after each stage'],
+p3_4:['Chọn mô hình nền 1.5B–8B|Pick a 1.5B–8B base model','Xác định tác vụ và metric (schema validity, accuracy)|Define task and metrics (schema validity, accuracy)','Fine-tune và đánh giá trên tập giữ lại|Fine-tune and evaluate on a held-out set','So sánh với mô hình lớn|Compare against a large model'],
+p4_0:['Hiểu PagedAttention và quản lý KV cache|Understand PagedAttention and KV-cache management','Hiểu Continuous Batching|Understand Continuous Batching','Hiểu Speculative Decoding|Understand Speculative Decoding','Đo tác động của từng kỹ thuật lên throughput|Measure each technique effect on throughput'],
+p4_1:['Chạy vLLM với API tương thích OpenAI|Run vLLM with an OpenAI-compatible API','Thử SGLang và so sánh|Try SGLang and compare','Tìm hiểu TensorRT-LLM|Explore TensorRT-LLM','Đo TTFT và throughput|Measure TTFT and throughput'],
+p4_2:['Lượng tử hóa AWQ|Quantise with AWQ','Lượng tử hóa GPTQ|Quantise with GPTQ','Xuất GGUF/FP8|Export GGUF/FP8','So sánh chất lượng/tốc độ/VRAM|Compare quality/speed/VRAM'],
+p4_3:['Xây Golden Dataset|Build a Golden Dataset','Viết LLM-as-a-Judge với rubric rõ ràng|Write an LLM-as-a-Judge with a clear rubric','Đo tính nhất quán của judge|Measure judge consistency','Thiết lập Validation Gate trong CI/CD|Set up a validation gate in CI/CD'],
+p4_4:['Tích hợp tracing (OpenTelemetry/Langfuse)|Integrate tracing (OpenTelemetry/Langfuse)','Cài Model Routing và Fallback|Implement model routing and fallback','Cài semantic caching và đo tiết kiệm token|Implement semantic caching and measure token savings','Dựng dashboard độ trễ và chi phí|Build latency and cost dashboard'],
+p4_5:['Liệt kê kiểu tấn công Prompt Injection|List Prompt Injection attack types','Cài bộ lọc đầu vào/đầu ra|Implement input/output filters','Red-team bằng bộ prompt tấn công|Red-team with an attack prompt set','Đo tỷ lệ chặn và false positive|Measure block rate and false positives'],
+p5_0:['Giải 50 bài easy/medium về mảng, hash, chuỗi|Solve 50 easy/medium array, hash, string problems','Giải 50 bài cây, đồ thị, BFS/DFS|Solve 50 tree, graph, BFS/DFS problems','Giải 50 bài DP, heap, backtracking|Solve 50 DP, heap, backtracking problems','Làm 50 bài mix bấm giờ 30 phút|Do 50 mixed problems timed at 30 min'],
+p5_1:['Ôn 25 câu ML cổ điển|Review 25 classical ML questions','Ôn 25 câu Deep Learning|Review 25 Deep Learning questions','Ôn 25 câu Transformer/LLM|Review 25 Transformer/LLM questions','Ôn 25 câu RAG, fine-tuning, serving|Review 25 RAG, fine-tuning, serving questions'],
+p5_2:['Học khung thiết kế yêu cầu→dữ liệu→mô hình→serving→giám sát|Learn framework requirements→data→model→serving→monitoring','Luyện 3 bài RAG và chatbot LLM|Practice 3 RAG and LLM chatbot problems','Luyện 3 bài recsys/search|Practice 3 recsys/search problems','Luyện 4 bài serving và vận hành|Practice 4 serving and operations problems'],
+p5_3:['Liệt kê 6 câu chuyện từ dự án|List 6 stories from projects','Viết từng chuyện theo STAR|Write each story in STAR','Luyện nói mỗi chuyện dưới 2 phút|Rehearse each story under 2 minutes','Chuẩn bị câu hỏi ngược cho nhà tuyển dụng|Prepare questions to ask recruiters'],
+p5_4:['Dọn repo Dự án 1 (README, benchmark)|Polish Project 1 repo (README, benchmark)','Dọn repo Dự án 2|Polish Project 2 repo','Dọn repo Dự án 3|Polish Project 3 repo','Dọn repo Dự án 4 + demo|Polish Project 4 repo + demo'],
+p5_5:['Chọn dự án open-source phù hợp|Choose a suitable open-source project','Tìm good-first-issue|Find a good-first-issue','Gửi PR đầu tiên|Submit first PR','Phản hồi review và được merge|Address review and get merged'],
+p5_6:['Chọn chủ đề (từ dự án hoặc paper)|Pick a topic (from a project or paper)','Viết bản nháp|Write a draft','Thêm biểu đồ/kết quả|Add figures/results','Đăng bài và chia sẻ|Publish and share'],
+p5_7:['Tìm đối tác/mentor mock|Find mock partners/mentors','Hoàn thành 3 mock coding|Complete 3 coding mocks','Hoàn thành 2 mock system design|Complete 2 system design mocks','Xây danh sách người quen để xin referral|Build a referral contact list'],
+p5_8:['Viết CV 1 trang|Write a 1-page CV','Thêm số liệu từng dự án (tokens/s, Recall@5, chi phí)|Add per-project metrics (tokens/s, Recall@5, cost)','Nhờ 2 người review CV|Get 2 people to review the CV','Đồng bộ LinkedIn và GitHub|Sync LinkedIn and GitHub']};
+    let rmLang = localStorage.getItem('lang') || 'vi';
+    let rmOpen = {};
+    let rmDone = JSON.parse(localStorage.getItem('done') || '{}');
+
+    function saveRoadmap() {
+      localStorage.setItem('lang', rmLang);
+      localStorage.setItem('done', JSON.stringify(rmDone));
+    }
+    function rmSubsOf(p, i) {
+      return (RM_S[p.id + '_' + i] || []).map(x => x.split('|'));
+    }
+    function rmPctOf(p) {
+      let c = 0, n = 0;
+      p.items.forEach((_, i) => {
+        rmSubsOf(p, i).forEach((_, j) => {
+          n++;
+          if (rmDone[p.id + '_' + i + '_' + j]) c++;
+        });
+      });
+      return [c, n];
+    }
+
+    function renderRoadmap() {
+      document.getElementById('rm-title').textContent = RM_UI.t[rmLang];
+      document.getElementById('rm-sub').textContent = RM_UI.s[rmLang];
+      document.getElementById('rm-lang').textContent = rmLang === 'vi' ? 'EN' : 'VI';
+      document.getElementById('rm-reset').textContent = RM_UI.rs[rmLang];
+      document.getElementById('rm-expand').textContent = rmLang === 'vi' ? 'Mở/Thu gọn tất cả' : 'Expand/Collapse all';
+
+      const idx = rmLang === 'vi' ? 0 : 1;
+      let tc = 0, tn = 0;
+      document.getElementById('rm-container').innerHTML = RM_ALL.map(p => {
+        const [c, n] = rmPctOf(p);
+        tc += c; tn += n;
+        const pc = n ? Math.round((c / n) * 100) : 0;
+        return `
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm sm:text-base font-bold text-[var(--foreground)]">${escapeHtml(p[rmLang])}</h3>
+              <span class="font-mono text-xs font-bold text-[var(--primary)] shrink-0">${pc}% (${c}/${n})</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)]">⏱ ${escapeHtml(p.dur[rmLang])} · ${p.project ? RM_UI.gh[rmLang] : RM_UI.goal[rmLang]}: ${escapeHtml(p.gh[rmLang])}</div>
+            <div class="space-y-1.5">
+              ${p.items.map((it, i) => {
+                const sb = rmSubsOf(p, i);
+                const dn = sb.filter((_, j) => rmDone[p.id + '_' + i + '_' + j]).length;
+                return `
+                  <details ${rmOpen[p.id + i] ? 'open' : ''} data-rm-o="${p.id + i}" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2">
+                    <summary class="cursor-pointer flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-[var(--foreground)]">
+                      <span class="flex items-center gap-2 min-w-0">
+                        <input type="checkbox" data-rm-par="${p.id}_${i}" data-rm-n="${sb.length}" ${dn === sb.length && sb.length ? 'checked' : ''} ${dn > 0 && dn < sb.length ? 'data-rm-ind="1"' : ''} class="accent-[var(--primary)] cursor-pointer shrink-0" />
+                        <span>${escapeHtml(it[idx])}</span>
+                        <span class="text-xs font-mono text-[var(--muted-foreground)]">${dn}/${sb.length}</span>
+                      </span>
+                      <button type="button" data-rm-todo="${p.id}_${i}" class="px-2 py-0.5 rounded text-[11px] bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer shrink-0">+ My Day</button>
+                    </summary>
+                    <div class="pl-6 pt-2 space-y-1">
+                      ${sb.map((x, j) => `
+                        <label class="flex items-start gap-2 text-xs cursor-pointer text-[var(--foreground)]">
+                          <input type="checkbox" data-rm-k="${p.id}_${i}_${j}" ${rmDone[p.id + '_' + i + '_' + j] ? 'checked' : ''} class="mt-0.5 accent-[var(--primary)] cursor-pointer shrink-0" />
+                          <span class="${rmDone[p.id + '_' + i + '_' + j] ? 'line-through text-[var(--muted-foreground)]' : ''}">${escapeHtml(x[idx])}</span>
+                        </label>
+                      `).join('')}
+                    </div>
+                  </details>
+                `;
+              }).join('')}
+            </div>
+            ${p.project ? `<div class="p-3 rounded-lg border-l-4 border-[var(--primary)] bg-[var(--secondary)] text-xs space-y-1">
+              <div class="font-bold text-[var(--foreground)]">${escapeHtml(p.project.t[rmLang])}</div>
+              <div class="text-[var(--muted-foreground)]">${RM_UI.goal[rmLang]}: ${escapeHtml(p.project.goal[rmLang])}</div>
+              <div class="text-[var(--muted-foreground)]">${RM_UI.out[rmLang]}: ${escapeHtml(p.project.out[rmLang])}</div>
+            </div>` : ''}
+          </section>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-rm-ind]').forEach(el => { el.indeterminate = true; });
+      const rpc = tn ? Math.round((tc / tn) * 100) : 0;
+      document.getElementById('rm-bar').style.width = rpc + '%';
+      document.getElementById('rm-pct').textContent = `${RM_UI.pt[rmLang]}: ${tc}/${tn} (${rpc}%)`;
+    }
+
+    const rmContainer = document.getElementById('rm-container');
+    rmContainer.addEventListener('toggle', e => {
+      const o = e.target.dataset && e.target.dataset.rmO;
+      if (o) rmOpen[o] = e.target.open;
+    }, true);
+    rmContainer.addEventListener('click', e => {
+      const par = e.target.dataset && e.target.dataset.rmPar;
+      if (par !== undefined) {
+        e.stopPropagation();
+        const [pid, i] = par.split('_');
+        const n = +e.target.dataset.rmN;
+        for (let j = 0; j < n; j++) rmDone[pid + '_' + i + '_' + j] = e.target.checked;
+        rmOpen[pid + i] = true;
+        saveRoadmap();
+        renderRoadmap();
+        return;
+      }
+      const todoBtn = e.target.closest('[data-rm-todo]');
+      if (todoBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const [pid, iStr] = todoBtn.dataset.rmTodo.split('_');
+        const idx = +iStr;
+        const phase = RM_ALL.find(x => x.id === pid);
+        if (!phase) return;
+        const langIdx = rmLang === 'vi' ? 0 : 1;
+        const title = phase.items[idx][langIdx];
+        const steps = rmSubsOf(phase, idx).map(x => x[langIdx]);
+        const listId = ['e1', 'n3', 'n2'].includes(pid) ? 'lang' : 'ai_study';
+        addTaskToMyDay(title, listId, steps, phase[rmLang]);
+      }
+    });
+    rmContainer.addEventListener('change', e => {
+      const k = e.target.dataset && e.target.dataset.rmK;
+      if (k) {
+        rmDone[k] = e.target.checked;
+        saveRoadmap();
+        renderRoadmap();
+      }
+    });
+    document.getElementById('rm-lang').onclick = () => { rmLang = rmLang === 'vi' ? 'en' : 'vi'; saveRoadmap(); renderRoadmap(); };
+    document.getElementById('rm-expand').onclick = () => {
+      const allOpen = RM_ALL.every(p => p.items.every((_, i) => rmOpen[p.id + i]));
+      RM_ALL.forEach(p => p.items.forEach((_, i) => { rmOpen[p.id + i] = !allOpen; }));
+      renderRoadmap();
+    };
+    document.getElementById('rm-reset').onclick = () => {
+      if (confirm(RM_UI.cf[rmLang])) { rmDone = {}; saveRoadmap(); renderRoadmap(); }
+    };
+
+    // Init merged tabs
+    renderTodo();
+    renderRoadmap();
+    switchTab(activeTab);
+
   </script>
 </body>
 </html>
