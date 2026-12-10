@@ -1,191 +1,1564 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Engineer Roadmap</title>
-<style>
-:root{--bg:#f6f7fb;--fg:#1b1f2a;--card:#fff;--ac:#4f46e5;--mut:#6b7280;--bd:#e5e7eb}
-.dark{--bg:#0f1220;--fg:#e6e8f0;--card:#181c30;--mut:#9aa3b8;--bd:#2a2f4a}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);line-height:1.5}
-header{padding:24px 16px;max-width:900px;margin:auto}
-h1{margin:0 0 4px}.sub{color:var(--mut)}
-.bar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0;align-items:center}
-button,select{background:var(--card);color:var(--fg);border:1px solid var(--bd);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:14px}
-button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.prog{height:12px;background:var(--bd);border-radius:6px;overflow:hidden}
-.prog>div{height:100%;background:var(--ac);width:0;transition:width .3s}
-main{max-width:900px;margin:auto;padding:0 16px 40px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:14px 0}
-.card.dim{opacity:.45}
-.card h2{margin:0;font-size:18px;display:flex;justify-content:space-between;gap:8px}
-.meta{font-size:13px;color:var(--mut);margin:4px 0 8px}
-label{display:block;padding:4px 0;cursor:pointer}
-.sub{margin-left:28px;font-size:14px}summary{cursor:pointer;padding:4px 0}.cnt{color:var(--mut);font-size:12px;margin-left:6px}.proj{margin-top:10px;padding:10px;border-left:3px solid var(--ac);background:var(--bg);border-radius:6px;font-size:14px}.res{font-size:13px;color:var(--mut);margin:2px 0 6px 26px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tiến trình Dự án: Hybrid RAG + SLM (SFT/DPO) + vLLM &amp; 8 Trụ cột CS</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .status-dot { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; flex-shrink: 0; }
+    .tab-active {
+      border-bottom: 2px solid var(--primary);
+      color: var(--foreground);
+      font-weight: 600;
+    }
+    .tab-inactive {
+      border-bottom: 2px solid transparent;
+      color: var(--muted-foreground);
+    }
+    .tab-inactive:hover { color: var(--foreground); }
+  </style>
 </head>
-<body>
-<header>
-<h1 id="t"></h1><div class="sub" id="s"></div>
-<div class="bar">
-<span id="rl"></span>
-<span id="roles"></span>
-<button id="lang"></button><button id="dk">🌓</button><button id="ex"></button><button id="rs"></button>
-</div>
-<div class="prog"><div id="pb"></div></div>
-<div class="sub" id="pt"></div>
-</header>
-<main id="m"></main>
-<script>
-const UI={
-t:{vi:'Lộ trình AI Systems / LLM Engineer',en:'AI Systems / LLM Engineer Roadmap'},
-s:{vi:'4 giai đoạn, 6–9 tháng, mỗi giai đoạn có dự án thực hành bắt buộc. Tiến độ lưu trong trình duyệt.',en:'4 phases, 6–9 months, each with a mandatory hands-on project. Progress is saved in your browser.'},
-rl:{vi:'',en:''},rs:{vi:'Đặt lại',en:'Reset'},
-pt:{vi:'Hoàn thành',en:'Completed'},cf:{vi:'Xóa toàn bộ tiến độ?',en:'Clear all progress?'},
-proj:{vi:'🛠 Dự án thực hành',en:'🛠 Hands-on project'},goal:{vi:'Mục tiêu',en:'Goal'},out:{vi:'Đầu ra',en:'Deliverable'},gh:{vi:'Cần chứng minh trên GitHub',en:'Prove on GitHub'}};
-const ROLE={};const R=[];let role='';
-const ALL=[
-{id:'p1',dur:{vi:'1.5 – 2 tháng',en:'1.5 – 2 months'},vi:'Giai đoạn 1: Nền tảng PyTorch, Transformer & Linux/GPU',en:'Phase 1: PyTorch, Transformer & Linux/GPU Foundations',
-gh:{vi:'Viết lại Transformer + KV Cache bằng PyTorch thuần, benchmark tốc độ GPU.',en:'Rewrite Transformer + KV Cache in pure PyTorch, benchmark GPU speed.'},
-items:[
-['Toán & DL cốt lõi: đại số tuyến tính, backprop, gradient descent, AdamW, cosine LR scheduler','Core math & DL: linear algebra, backprop, gradient descent, AdamW, cosine LR scheduler'],
-['PyTorch thực chiến: cpu/cuda, autograd, custom Dataset/DataLoader, mixed precision (fp16, bf16)','Practical PyTorch: cpu/cuda, autograd, custom Dataset/DataLoader, mixed precision (fp16, bf16)'],
-['Cài đặt từ đầu: Self-Attention, Multi-Head Attention, RoPE, LayerNorm/RMSNorm','Implement from scratch: Self-Attention, Multi-Head Attention, RoPE, LayerNorm/RMSNorm'],
-['KV Cache và giải mã: Greedy, Top-k, Top-p, Beam Search','KV Cache and decoding: Greedy, Top-k, Top-p, Beam Search'],
-['Linux & Container: dòng lệnh, nvidia-smi, Docker, tối ưu môi trường Python','Linux & containers: CLI, nvidia-smi, Docker, Python env optimisation']],
-project:{t:{vi:'Dự án 1 — Xây dựng Mini-GPT từ số 0',en:'Project 1 — Build Mini-GPT from scratch'},
-goal:{vi:'Viết lại Decoder-only Transformer (như Llama/Qwen) bằng PyTorch thuần, không dùng thư viện transformers ở phần lõi.',en:'Rewrite a decoder-only Transformer (Llama/Qwen-like) in pure PyTorch, no HF transformers in the core.'},
-out:{vi:'Huấn luyện trên tập văn bản nhỏ; đo tokens/second trước và sau khi tự cài KV Cache.',en:'Train on a small text corpus; measure tokens/second before and after your own KV Cache.'}}},
-{id:'p2',dur:{vi:'1.5 – 2 tháng',en:'1.5 – 2 months'},vi:'Giai đoạn 2: Hybrid RAG & Dữ liệu doanh nghiệp',en:'Phase 2: Hybrid RAG & Enterprise Data',
-gh:{vi:'Pipeline xử lý tài liệu + Hybrid Search + Reranker kèm bảng đo Recall/MRR.',en:'Document pipeline + Hybrid Search + Reranker with Recall/MRR table.'},
-items:[
-['Parsing PDF phức tạp (bảng, công thức); chunking ngữ nghĩa/phân cấp thay vì cắt cứng','Parse complex PDFs (tables, formulas); semantic/hierarchical chunking instead of fixed-size'],
-['Hybrid Search: BM25 + Dense Embeddings (FAISS/Qdrant), gộp bằng Reciprocal Rank Fusion','Hybrid Search: BM25 + dense embeddings (FAISS/Qdrant), merged with Reciprocal Rank Fusion'],
-['Reranking bằng Cross-Encoder','Reranking with a Cross-Encoder'],
-['Query Transformation: HyDE, Multi-query','Query transformation: HyDE, multi-query'],
-['Trích xuất thực thể/quan hệ (GraphRAG cơ bản)','Entity/relation extraction (basic GraphRAG)']],
-project:{t:{vi:'Dự án 2 — Hệ thống Hỏi đáp Tài liệu Kỹ thuật Độ chính xác cao',en:'Project 2 — High-accuracy Technical Document Q&A'},
-goal:{vi:'Pipeline RAG hoàn chỉnh (FastAPI + Qdrant/FAISS) cho bộ tài liệu chuyên ngành (luật, y tế, kỹ thuật).',en:'Full RAG pipeline (FastAPI + Qdrant/FAISS) on a domain corpus (legal, medical, technical).'},
-out:{vi:'So sánh Recall@5 và MRR giữa 3 cấu hình: Vector Search, Hybrid (BM25 + Vector), Hybrid + Reranker.',en:'Compare Recall@5 and MRR across 3 setups: Vector Search, Hybrid (BM25 + Vector), Hybrid + Reranker.'}}},
-{id:'p3',dur:{vi:'2 – 2.5 tháng',en:'2 – 2.5 months'},vi:'Giai đoạn 3: Fine-tuning & Căn chỉnh hành vi (Post-training)',en:'Phase 3: Fine-tuning & Alignment (Post-training)',
-gh:{vi:'Pipeline CPT/SFT/DPO với QLoRA cho mô hình nhỏ, giảm ảo giác và ép chuẩn đầu ra.',en:'CPT/SFT/DPO pipeline with QLoRA for small models, less hallucination, enforced output format.'},
-items:[
-['PEFT: toán của LoRA/QLoRA (NF4 4-bit, phân rã hạng thấp)','PEFT: math behind LoRA/QLoRA (NF4 4-bit, low-rank decomposition)'],
-['Giảm VRAM: Gradient Checkpointing, Gradient Accumulation','VRAM reduction: Gradient Checkpointing, Gradient Accumulation'],
-['Dữ liệu chất lượng: lọc nhiễu, deduplication, dữ liệu tổng hợp, Knowledge Distillation','Quality data: noise filtering, deduplication, synthetic data, knowledge distillation'],
-['Quy trình CPT → SFT → Preference Optimization (DPO/GRPO)','Pipeline CPT → SFT → Preference Optimization (DPO/GRPO)'],
-['Fine-tune mô hình nhỏ 1.5B – 8B đạt hiệu năng gần mô hình lớn','Fine-tune 1.5B – 8B models to approach large-model performance']],
-project:{t:{vi:'Dự án 3 — Chưng cất & Tinh chỉnh Small Language Model chuyên biệt',en:'Project 3 — Distill & Fine-tune a Specialised Small Language Model'},
-goal:{vi:'Dùng Qwen 1.7B/3B hoặc Llama 3.2 3B cho tác vụ cấu trúc khắt khe (sinh SQL, trích xuất JSON, tạo câu hỏi trắc nghiệm).',en:'Use Qwen 1.7B/3B or Llama 3.2 3B on a strict structured task (SQL generation, JSON extraction, MCQ generation).'},
-out:{vi:'SFT + DPO trên GPU phổ thông (Colab/server cá nhân); chứng minh vượt mô hình gốc về schema validity và độ chính xác.',en:'SFT + DPO on commodity GPU (Colab/personal server); show gains over base model in schema validity and accuracy.'}}},
-{id:'p4',dur:{vi:'1.5 – 2.5 tháng',en:'1.5 – 2.5 months'},vi:'Giai đoạn 4: Tối ưu Inference, Evals & Vận hành Production',en:'Phase 4: Inference Optimisation, Evals & Production',
-gh:{vi:'Triển khai vLLM/SGLang lượng tử hóa, CI/CD Evals tự động, giám sát độ trễ/chi phí.',en:'Quantised vLLM/SGLang deployment, automated CI/CD Evals, latency/cost monitoring.'},
-items:[
-['PagedAttention, Continuous Batching, Speculative Decoding','PagedAttention, Continuous Batching, Speculative Decoding'],
-['Serving với vLLM, SGLang hoặc TensorRT-LLM','Serving with vLLM, SGLang or TensorRT-LLM'],
-['Lượng tử hóa: AWQ, GPTQ, GGUF/FP8','Quantisation: AWQ, GPTQ, GGUF/FP8'],
-['Automated Evals: Golden Dataset, LLM-as-a-Judge có kiểm soát, Validation Gate trước production','Automated Evals: Golden Dataset, controlled LLM-as-a-Judge, validation gate before production'],
-['LLMOps: tracing (OpenTelemetry, Langfuse), Model Routing & Fallback, semantic caching','LLMOps: tracing (OpenTelemetry, Langfuse), model routing & fallback, semantic caching'],
-['Bảo mật: tường lửa chống Prompt Injection','Security: Prompt Injection firewall']],
-project:{t:{vi:'Dự án 4 — Hạ tầng Serving & Định tuyến AI Đa mô hình Chịu tải cao',en:'Project 4 — High-load Serving & Multi-model Routing Infrastructure'},
-goal:{vi:'Đóng gói mô hình fine-tune ở GĐ3 bằng vLLM (AWQ/FP8) + Gateway điều phối thông minh.',en:'Package the Phase 3 model with vLLM (AWQ/FP8) + a smart routing gateway.'},
-out:{vi:'Yêu cầu dễ → model local rẻ, khó → API ngoài; dashboard TTFT, throughput, chi phí/1.000 request; load test hàng trăm kết nối đồng thời.',en:'Easy requests → cheap local model, hard → external API; dashboard for TTFT, throughput, cost/1,000 requests; load test with hundreds of concurrent connections.'}}}
-,{id:'p5',dur:{vi:'Song song & 1 – 2 tháng cuối',en:'In parallel & final 1 – 2 months'},vi:'Bổ sung: Phỏng vấn Big Tech & Portfolio',en:'Bonus: Big Tech Interview & Portfolio',
-gh:{vi:'4 repo dự án có README, benchmark và demo.',en:'4 project repos with README, benchmarks and demos.'},
-items:[
-['Coding: giải 200+ bài LeetCode, tập trung mức medium','Coding: solve 200+ LeetCode problems, mostly medium'],
-['Lý thuyết ML/DL & LLM: ôn ~100 câu hỏi hay gặp','ML/DL & LLM theory: review ~100 common questions'],
-['ML System Design: luyện 10 bài (RAG, recsys, chatbot LLM, serving) có bấm giờ','ML System Design: practice 10 timed problems (RAG, recsys, LLM chatbot, serving)'],
-['Behavioral: chuẩn bị 6 câu chuyện theo mẫu STAR','Behavioral: prepare 6 stories using STAR'],
-['Portfolio: 4 dự án trên GitHub, mỗi repo có README, số liệu benchmark, demo','Portfolio: 4 GitHub projects, each with README, benchmark numbers, demo'],
-['Đóng góp open-source (PyTorch, Hugging Face, vLLM...)','Open-source contributions (PyTorch, Hugging Face, vLLM...)'],
-['Viết blog kỹ thuật hoặc tái hiện một paper','Write a technical blog or reproduce a paper'],
-['Mock interview ≥ 5 lần; networking & xin referral','≥ 5 mock interviews; networking & referrals'],
-['CV 1 trang nêu số liệu cụ thể (tokens/s, Recall@5, chi phí/1.000 request)','1-page CV with concrete metrics (tokens/s, Recall@5, cost/1,000 requests)']],
-project:{t:{vi:'Hoàn thiện hồ sơ ứng tuyển',en:'Finalise your application package'},
-goal:{vi:'Biến 4 dự án thành câu chuyện kỹ thuật rõ ràng cho CV và phỏng vấn.',en:'Turn the 4 projects into clear technical stories for CV and interviews.'},
-out:{vi:'GitHub gọn gàng, CV, blog, và đã qua ít nhất 5 buổi mock interview.',en:'Clean GitHub, CV, blog, and at least 5 mock interviews done.'}}},{"id": "e1", "dur": {"vi": "Song song suốt lộ trình", "en": "In parallel throughout"}, "vi": "Ngoại ngữ: Tiếng Anh giao tiếp", "en": "Languages: Conversational English", "gh": {"vi": "Giao tiếp tự tin trong tình huống hằng ngày.", "en": "Communicate confidently in daily situations."}, "items": [["Nghe hiểu hằng ngày", "Daily listening comprehension"], ["Nói & phát âm", "Speaking & pronunciation"], ["Từ vựng & ngữ pháp thông dụng", "Everyday vocabulary & grammar"], ["Đọc & viết", "Reading & writing"], ["Hội thoại thực tế", "Real-life conversation"]]},{"id": "n3", "dur": {"vi": "4 – 6 tháng", "en": "4 – 6 months"}, "vi": "Tiếng Nhật: JLPT N3", "en": "Japanese: JLPT N3", "gh": {"vi": "Đạt từ 95/180 điểm tại kỳ thi N3 chính thức.", "en": "Score 95/180+ in the official N3 exam."}, "items": [["Chữ Hán N3", "Kanji N3"], ["Từ vựng N3", "Vocabulary N3"], ["Ngữ pháp N3", "Grammar N3"], ["Đọc hiểu N3", "Reading N3"], ["Nghe N3", "Listening N3"], ["Thi thử N3", "Mock exams N3"]]},{"id": "n2", "dur": {"vi": "6 – 9 tháng", "en": "6 – 9 months"}, "vi": "Tiếng Nhật: JLPT N2", "en": "Japanese: JLPT N2", "gh": {"vi": "Đạt từ 90/180 điểm tại kỳ thi N2 chính thức.", "en": "Score 90/180+ in the official N2 exam."}, "items": [["Chữ Hán N2", "Kanji N2"], ["Từ vựng N2", "Vocabulary N2"], ["Ngữ pháp N2", "Grammar N2"], ["Đọc hiểu N2", "Reading N2"], ["Nghe N2", "Listening N2"], ["Thi thử N2", "Mock exams N2"]]}];
-const S={e1_0:["Chọn 2 podcast/kênh video phù hợp trình độ|Pick 2 podcasts/video channels at your level", "Nghe 20 phút/ngày có phụ đề rồi bỏ phụ đề|Listen 20 min/day with subtitles, then without", "Shadowing 10 phút/ngày|Shadow 10 min/day", "Ghi chép 5 cụm từ mới mỗi tuần|Note 5 new phrases each week"],
-e1_1:["Học bảng IPA và các âm khó|Learn the IPA chart and difficult sounds", "Tự nói 5 phút/ngày về một chủ đề|Speak 5 min/day on a topic", "Ghi âm và so sánh với bản mẫu|Record and compare with a model", "Trao đổi với đối tác hoặc gia sư 1 lần/tuần|Practise with a partner or tutor weekly"],
-e1_2:["Học 2000 từ thông dụng bằng flashcard|Learn 2,000 common words with flashcards", "Ôn các thì cơ bản và câu điều kiện|Review core tenses and conditionals", "Học 50 collocation phổ biến|Learn 50 common collocations", "Làm bài kiểm tra từ vựng hằng tháng|Take a monthly vocabulary quiz"],
-e1_3:["Đọc 1 bài tin hoặc blog mỗi ngày|Read one news/blog article per day", "Viết nhật ký 5 câu mỗi ngày|Write a 5-sentence journal daily", "Viết các email ngắn thường gặp|Write common short emails", "Nhờ người sửa bài viết 1 lần/tuần|Get writing corrected weekly"],
-e1_4:["Chuẩn bị tự giới thiệu 1 phút|Prepare a 1-minute self-introduction", "Luyện hỏi đáp các tình huống thường gặp|Practise common Q&A situations", "Kể một câu chuyện ngắn 2 phút|Tell a short 2-minute story", "Tham gia buổi hội thoại nhóm hoặc họp đơn giản|Join a group conversation or simple meeting"],
-n3_0:["Học 30 chữ/tuần theo bộ thủ (~370 chữ)|Learn 30 kanji/week by radical (~370 chữ)", "Ôn bằng flashcard Anki mỗi ngày|Review with Anki flashcards daily", "Kiểm tra cách đọc on/kun|Test on/kun readings", "Làm bài tập chọn cách đọc và cách viết|Do reading and writing exercises", "Quiz tổng hợp cuối mỗi nhóm|Cumulative quiz after each group"],
-n3_1:["Học ~3.750 từ theo chủ đề|Learn ~3.750 từ by topic", "Học 20 từ mới mỗi ngày|Learn 20 new words/day", "Đặt câu với từ mới|Write sentences with new words", "Ôn cách quãng (SRS)|Spaced-repetition review", "Làm bài kiểm tra từ vựng dạng JLPT|Take JLPT-style vocabulary tests"],
-n3_2:["Học ~190 mẫu ngữ pháp|Learn ~190 grammar patterns", "Tự đặt 3 câu cho mỗi mẫu|Write 3 sentences per pattern", "Phân biệt các mẫu dễ nhầm|Distinguish confusable patterns", "Làm bài tập sắp xếp câu và điền chỗ trống|Do sentence-ordering and fill-in exercises"],
-n3_3:["Đọc đoạn ngắn, rồi vừa, rồi dài|Read short, then medium, then long passages", "Luyện đọc lướt để tìm thông tin|Practise skimming for information", "Làm 10 đề đọc có bấm giờ|Do 10 timed reading sets", "Ghi lại từ và ngữ pháp mới gặp|Log new words/grammar encountered"],
-n3_4:["Nghe NHK Easy hoặc podcast phù hợp|Listen to NHK Easy or suitable podcasts", "Luyện chép chính tả 10 phút/ngày|Dictation 10 min/day", "Làm các dạng bài nghe JLPT|Do JLPT listening question types", "Làm 10 đề nghe có bấm giờ|Do 10 timed listening sets"],
-n3_5:["Làm 1 đề đầy đủ có bấm giờ|Take one full timed exam", "Chấm điểm và phân tích lỗi sai|Score and analyse mistakes", "Ôn lại điểm yếu trong 1 tuần|Review weak areas for a week", "Làm tối thiểu 5 đề đủ các phần, đạt từ 60%|Take at least 5 full exams scoring 60%+"],
-n2_0:["Học 30 chữ/tuần theo bộ thủ (~1.000 chữ tích lũy)|Learn 30 kanji/week by radical (~1.000 chữ tích lũy)", "Ôn bằng flashcard Anki mỗi ngày|Review with Anki flashcards daily", "Kiểm tra cách đọc on/kun|Test on/kun readings", "Làm bài tập chọn cách đọc và cách viết|Do reading and writing exercises", "Quiz tổng hợp cuối mỗi nhóm|Cumulative quiz after each group"],
-n2_1:["Học ~6.000 từ tích lũy theo chủ đề|Learn ~6.000 từ tích lũy by topic", "Học 20 từ mới mỗi ngày|Learn 20 new words/day", "Đặt câu với từ mới|Write sentences with new words", "Ôn cách quãng (SRS)|Spaced-repetition review", "Làm bài kiểm tra từ vựng dạng JLPT|Take JLPT-style vocabulary tests"],
-n2_2:["Học ~190 mẫu ngữ pháp|Learn ~190 grammar patterns", "Tự đặt 3 câu cho mỗi mẫu|Write 3 sentences per pattern", "Phân biệt các mẫu dễ nhầm|Distinguish confusable patterns", "Làm bài tập sắp xếp câu và điền chỗ trống|Do sentence-ordering and fill-in exercises"],
-n2_3:["Đọc đoạn ngắn, rồi vừa, rồi dài|Read short, then medium, then long passages", "Luyện đọc lướt để tìm thông tin|Practise skimming for information", "Làm 10 đề đọc có bấm giờ|Do 10 timed reading sets", "Ghi lại từ và ngữ pháp mới gặp|Log new words/grammar encountered"],
-n2_4:["Nghe NHK Easy hoặc podcast phù hợp|Listen to NHK Easy or suitable podcasts", "Luyện chép chính tả 10 phút/ngày|Dictation 10 min/day", "Làm các dạng bài nghe JLPT|Do JLPT listening question types", "Làm 10 đề nghe có bấm giờ|Do 10 timed listening sets"],
-n2_5:["Làm 1 đề đầy đủ có bấm giờ|Take one full timed exam", "Chấm điểm và phân tích lỗi sai|Score and analyse mistakes", "Ôn lại điểm yếu trong 1 tuần|Review weak areas for a week", "Làm tối thiểu 5 đề đủ các phần, đạt từ 60%|Take at least 5 full exams scoring 60%+"],
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-4 py-5 space-y-5 min-w-0">
 
-p1_0:['Ôn nhân ma trận, broadcasting bằng NumPy|Review matrix multiplication and broadcasting in NumPy','Tự tính tay backprop cho MLP 2 lớp|Hand-derive backprop for a 2-layer MLP','Cài gradient descent từ đầu và vẽ đường loss|Implement gradient descent from scratch and plot loss','Cài AdamW và so sánh với SGD|Implement AdamW and compare with SGD','Thêm cosine LR scheduler có warmup|Add a cosine LR scheduler with warmup'],
-p1_1:['Chuyển tensor/model giữa cpu và cuda|Move tensors/models between cpu and cuda','Hiểu autograd: requires_grad, backward, no_grad|Understand autograd: requires_grad, backward, no_grad','Viết custom Dataset/DataLoader|Write a custom Dataset/DataLoader','Bật mixed precision fp16/bf16 với autocast + GradScaler|Enable fp16/bf16 mixed precision with autocast + GradScaler','Đo VRAM và tốc độ trước/sau mixed precision|Measure VRAM and speed before/after mixed precision'],
-p1_2:['Cài Scaled Dot-Product Self-Attention + causal mask|Implement scaled dot-product self-attention + causal mask','Mở rộng thành Multi-Head Attention|Extend to Multi-Head Attention','Cài RoPE và kiểm tra tính đúng|Implement RoPE and verify correctness','Cài LayerNorm và RMSNorm|Implement LayerNorm and RMSNorm','Ghép thành một Transformer block hoàn chỉnh|Assemble a full Transformer block'],
-p1_3:['Cài KV Cache cho attention|Implement KV Cache for attention','Benchmark tokens/s có và không có cache|Benchmark tokens/s with and without cache','Cài Greedy và Top-k sampling|Implement Greedy and Top-k sampling','Cài Top-p (nucleus) và temperature|Implement Top-p (nucleus) and temperature','Cài Beam Search|Implement Beam Search'],
-p1_4:['Thành thạo lệnh Linux: grep, tmux, ssh, ps|Master Linux commands: grep, tmux, ssh, ps','Theo dõi GPU bằng nvidia-smi|Monitor GPU with nvidia-smi','Viết Dockerfile cho môi trường PyTorch + CUDA|Write a Dockerfile for a PyTorch + CUDA env','Chạy container với --gpus và mount volume|Run a container with --gpus and volume mounts','Quản lý môi trường Python (venv/uv) và lockfile|Manage Python envs (venv/uv) and lockfiles'],
-p2_0:['Trích xuất văn bản từ PDF đơn giản|Extract text from simple PDFs','Trích bảng biểu từ PDF phức tạp|Extract tables from complex PDFs','Xử lý công thức/hình ảnh (OCR/layout)|Handle formulas/images (OCR/layout)','Cài chunking cố định làm baseline|Implement fixed-size chunking as a baseline','Cài chunking ngữ nghĩa/phân cấp và so sánh|Implement semantic/hierarchical chunking and compare'],
-p2_1:['Cài BM25 trên tập chunk|Implement BM25 over the chunks','Tạo embedding và lập chỉ mục FAISS hoặc Qdrant|Create embeddings and index with FAISS or Qdrant','Cài dense retrieval và kiểm tra top-k|Implement dense retrieval and inspect top-k','Cài Reciprocal Rank Fusion|Implement Reciprocal Rank Fusion','Đo Recall@5, MRR của hybrid so với từng loại|Measure Recall@5, MRR of hybrid vs each alone'],
-p2_2:['Tạo bộ dữ liệu đánh giá câu hỏi–tài liệu|Build a question–document eval set','Chạy Cross-Encoder rerank top-20 → top-5|Run Cross-Encoder rerank top-20 → top-5','So sánh các mô hình reranker|Compare reranker models','Đo độ trễ thêm vào và đánh đổi|Measure added latency and trade-offs'],
-p2_3:['Cài HyDE|Implement HyDE','Cài Multi-query và gộp kết quả|Implement multi-query and merge results','Đo tác động lên Recall@5|Measure impact on Recall@5','Xác định trường hợp truy vấn biến đổi gây hại|Identify cases where transformation hurts'],
-p2_4:['Trích xuất thực thể bằng LLM|Extract entities with an LLM','Trích xuất quan hệ thành bộ ba (triple)|Extract relations as triples','Dựng đồ thị bằng networkx hoặc Neo4j|Build a graph with networkx or Neo4j','Truy vấn đồ thị để bổ sung ngữ cảnh cho RAG|Query the graph to enrich RAG context'],
-p3_0:['Hiểu phân rã hạng thấp W = W0 + BA|Understand low-rank decomposition W = W0 + BA','Tự cài lớp LoRA đơn giản|Implement a simple LoRA layer','Hiểu lượng tử hóa NF4 4-bit|Understand NF4 4-bit quantisation','Fine-tune QLoRA bằng peft + bitsandbytes|Fine-tune with QLoRA via peft + bitsandbytes','Thử các rank/alpha khác nhau|Experiment with different rank/alpha'],
-p3_1:['Bật Gradient Checkpointing và đo VRAM|Enable Gradient Checkpointing and measure VRAM','Dùng Gradient Accumulation để tăng batch hiệu dụng|Use Gradient Accumulation for larger effective batch','Lập bảng VRAM theo cấu hình|Tabulate VRAM per configuration','Chọn cấu hình vừa GPU phổ thông|Pick a config that fits a commodity GPU'],
-p3_2:['Lọc nhiễu và dữ liệu kém chất lượng|Filter noisy and low-quality data','Khử trùng lặp (MinHash/exact)|Deduplicate (MinHash/exact)','Sinh dữ liệu tổng hợp bằng mô hình lớn|Generate synthetic data with a large model','Chưng cất tri thức từ mô hình lớn sang nhỏ|Distil knowledge from large to small model','Kiểm tra chất lượng dữ liệu bằng mẫu thủ công|Spot-check data quality manually'],
-p3_3:['Continued Pre-training trên dữ liệu miền|Continued pre-training on domain data','SFT với chat template đúng|SFT with the correct chat template','Tạo cặp ưa thích chosen/rejected|Build chosen/rejected preference pairs','Chạy DPO (hoặc GRPO)|Run DPO (or GRPO)','So sánh trước/sau từng bước|Compare before/after each stage'],
-p3_4:['Chọn mô hình nền 1.5B–8B|Pick a 1.5B–8B base model','Xác định tác vụ và metric (schema validity, accuracy)|Define task and metrics (schema validity, accuracy)','Fine-tune và đánh giá trên tập giữ lại|Fine-tune and evaluate on a held-out set','So sánh với mô hình lớn|Compare against a large model'],
-p4_0:['Hiểu PagedAttention và quản lý KV cache|Understand PagedAttention and KV-cache management','Hiểu Continuous Batching|Understand Continuous Batching','Hiểu Speculative Decoding|Understand Speculative Decoding','Đo tác động của từng kỹ thuật lên throughput|Measure each technique effect on throughput'],
-p4_1:['Chạy vLLM với API tương thích OpenAI|Run vLLM with an OpenAI-compatible API','Thử SGLang và so sánh|Try SGLang and compare','Tìm hiểu TensorRT-LLM|Explore TensorRT-LLM','Đo TTFT và throughput|Measure TTFT and throughput'],
-p4_2:['Lượng tử hóa AWQ|Quantise with AWQ','Lượng tử hóa GPTQ|Quantise with GPTQ','Xuất GGUF/FP8|Export GGUF/FP8','So sánh chất lượng/tốc độ/VRAM|Compare quality/speed/VRAM'],
-p4_3:['Xây Golden Dataset|Build a Golden Dataset','Viết LLM-as-a-Judge với rubric rõ ràng|Write an LLM-as-a-Judge with a clear rubric','Đo tính nhất quán của judge|Measure judge consistency','Thiết lập Validation Gate trong CI/CD|Set up a validation gate in CI/CD'],
-p4_4:['Tích hợp tracing (OpenTelemetry/Langfuse)|Integrate tracing (OpenTelemetry/Langfuse)','Cài Model Routing và Fallback|Implement model routing and fallback','Cài semantic caching và đo tiết kiệm token|Implement semantic caching and measure token savings','Dựng dashboard độ trễ và chi phí|Build latency and cost dashboard'],
-p4_5:['Liệt kê kiểu tấn công Prompt Injection|List Prompt Injection attack types','Cài bộ lọc đầu vào/đầu ra|Implement input/output filters','Red-team bằng bộ prompt tấn công|Red-team with an attack prompt set','Đo tỷ lệ chặn và false positive|Measure block rate and false positives'],
-p5_0:['Giải 50 bài easy/medium về mảng, hash, chuỗi|Solve 50 easy/medium array, hash, string problems','Giải 50 bài cây, đồ thị, BFS/DFS|Solve 50 tree, graph, BFS/DFS problems','Giải 50 bài DP, heap, backtracking|Solve 50 DP, heap, backtracking problems','Làm 50 bài mix bấm giờ 30 phút|Do 50 mixed problems timed at 30 min'],
-p5_1:['Ôn 25 câu ML cổ điển|Review 25 classical ML questions','Ôn 25 câu Deep Learning|Review 25 Deep Learning questions','Ôn 25 câu Transformer/LLM|Review 25 Transformer/LLM questions','Ôn 25 câu RAG, fine-tuning, serving|Review 25 RAG, fine-tuning, serving questions'],
-p5_2:['Học khung thiết kế yêu cầu→dữ liệu→mô hình→serving→giám sát|Learn framework requirements→data→model→serving→monitoring','Luyện 3 bài RAG và chatbot LLM|Practice 3 RAG and LLM chatbot problems','Luyện 3 bài recsys/search|Practice 3 recsys/search problems','Luyện 4 bài serving và vận hành|Practice 4 serving and operations problems'],
-p5_3:['Liệt kê 6 câu chuyện từ dự án|List 6 stories from projects','Viết từng chuyện theo STAR|Write each story in STAR','Luyện nói mỗi chuyện dưới 2 phút|Rehearse each story under 2 minutes','Chuẩn bị câu hỏi ngược cho nhà tuyển dụng|Prepare questions to ask recruiters'],
-p5_4:['Dọn repo Dự án 1 (README, benchmark)|Polish Project 1 repo (README, benchmark)','Dọn repo Dự án 2|Polish Project 2 repo','Dọn repo Dự án 3|Polish Project 3 repo','Dọn repo Dự án 4 + demo|Polish Project 4 repo + demo'],
-p5_5:['Chọn dự án open-source phù hợp|Choose a suitable open-source project','Tìm good-first-issue|Find a good-first-issue','Gửi PR đầu tiên|Submit first PR','Phản hồi review và được merge|Address review and get merged'],
-p5_6:['Chọn chủ đề (từ dự án hoặc paper)|Pick a topic (from a project or paper)','Viết bản nháp|Write a draft','Thêm biểu đồ/kết quả|Add figures/results','Đăng bài và chia sẻ|Publish and share'],
-p5_7:['Tìm đối tác/mentor mock|Find mock partners/mentors','Hoàn thành 3 mock coding|Complete 3 coding mocks','Hoàn thành 2 mock system design|Complete 2 system design mocks','Xây danh sách người quen để xin referral|Build a referral contact list'],
-p5_8:['Viết CV 1 trang|Write a 1-page CV','Thêm số liệu từng dự án (tokens/s, Recall@5, chi phí)|Add per-project metrics (tokens/s, Recall@5, cost)','Nhờ 2 người review CV|Get 2 people to review the CV','Đồng bộ LinkedIn và GitHub|Sync LinkedIn and GitHub']};
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="min-w-0 space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-medium rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Enterprise AI</span>
+          <span class="px-2 py-0.5 text-xs font-medium rounded-md bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)]">4 Luồng Pipeline</span>
+          <span class="px-2 py-0.5 text-xs font-medium rounded-md bg-[var(--secondary)] text-[var(--primary)] border border-[var(--border)]">9 Trụ cột CS &amp; EN/JA · Đầu mục con</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">
+          Theo dõi Tiến trình: Hybrid RAG + SLM (SFT/DPO) + vLLM
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Tầng Ứng dụng (FAISS + BM25 + vLLM) &amp; Tầng Nền tảng (8 Trụ cột CS + Tiếng Anh TOEIC 850 / Tiếng Nhật N2)
+        </p>
+      </div>
 
-let lang=localStorage.lang||'vi',dk=localStorage.dk==='1';
-let open={};let done=JSON.parse(localStorage.done||'{}');
-const $=id=>document.getElementById(id);
-function save(){localStorage.lang=lang;localStorage.dk=dk?1:0;localStorage.done=JSON.stringify(done)}
-function subsOf(p,i){return (S[p.id+'_'+i]||[]).map(x=>x.split('|'))}
-function pctOf(p){let c=0,n=0;p.items.forEach((_,i)=>{subsOf(p,i).forEach((_,j)=>{n++;if(done[p.id+'_'+i+'_'+j])c++})});return[c,n]}
-function render(){
-document.documentElement.lang=lang;document.body.classList.toggle('dark',dk);
-$('t').textContent=UI.t[lang];$('s').textContent=UI.s[lang];$('rl').textContent=UI.rl[lang];
-$('rs').textContent=UI.rs[lang];$('lang').textContent=lang==='vi'?'EN':'VI';
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-medium flex items-center gap-2">
+          <span class="text-[var(--muted-foreground)]">Tiến độ bước con:</span>
+          <span id="header-progress-pct" class="font-mono font-bold text-[var(--primary)]">0%</span>
+        </div>
+        <button id="btn-export" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] hover:opacity-90 text-[var(--foreground)] border border-[var(--border)] cursor-pointer">
+          Xuất JSON
+        </button>
+        <label class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] hover:opacity-90 text-[var(--foreground)] border border-[var(--border)] cursor-pointer">
+          Nhập JSON
+          <input id="input-import" type="file" accept="application/json" class="hidden" />
+        </label>
+      </div>
+    </header>
 
-const idx=lang==='vi'?0:1;let tc=0,tn=0;
-$('m').innerHTML=ALL.map(p=>{
-const [c,n]=pctOf(p);tc+=c;tn+=n;
-const hi=true;
-return `<section class="card ${hi?'':'dim'}"><h2><span>${p[lang]}</span><span>${Math.round(c/n*100)}%</span></h2>
-<div class="meta">⏱ ${p.dur[lang]} · ${p.project?UI.gh[lang]:(lang==='vi'?'Mục tiêu':'Goal')}: ${p.gh[lang]}</div>
-${p.items.map((it,i)=>{const sb=subsOf(p,i);const dn=sb.filter((_,j)=>done[p.id+'_'+i+'_'+j]).length;
-return `<details ${open[p.id+i]?'open':''} data-o="${p.id+i}"><summary><input type="checkbox" data-par="${p.id}_${i}" data-n="${sb.length}" ${dn===sb.length?'checked':''} ${dn>0&&dn<sb.length?'data-ind=1':''}> ${it[idx]} <span class="cnt">${dn}/${sb.length}</span></summary>
-${sb.map((x,j)=>`<label class="sub"><input type="checkbox" data-k="${p.id}_${i}_${j}" ${done[p.id+'_'+i+'_'+j]?'checked':''}> ${x[idx]}</label>`).join('')}</details>`}).join('')}
-${p.project?`<div class="proj"><b>${p.project.t[lang]}</b><br>${UI.goal[lang]}: ${p.project.goal[lang]}<br>${UI.out[lang]}: ${p.project.out[lang]}</div>`:''}</section>`}).join('');
-const pc=Math.round(tc/tn*100);document.querySelectorAll('[data-ind]').forEach(e=>e.indeterminate=true);$('ex').textContent=lang==='vi'?'Mở/Thu gọn tất cả':'Expand/Collapse all';$('pb').style.width=pc+'%';$('pt').textContent=`${UI.pt[lang]}: ${tc}/${tn} (${pc}%)`;
-}
-document.addEventListener('toggle',e=>{const o=e.target.dataset&&e.target.dataset.o;if(o)open[o]=e.target.open},true);
-document.addEventListener('click',e=>{if(e.target.dataset&&e.target.dataset.par!==undefined){e.stopPropagation();const [pid,i]=e.target.dataset.par.split('_');const n=+e.target.dataset.n;for(let j=0;j<n;j++)done[pid+'_'+i+'_'+j]=e.target.checked;open[pid+i]=true;save();render()}});
-$('ex').onclick=()=>{const all=ALL.every(p=>p.items.every((_,i)=>open[p.id+i]));ALL.forEach(p=>p.items.forEach((_,i)=>open[p.id+i]=!all));render()};
-document.addEventListener('change',e=>{const k=e.target.dataset.k;if(k){done[k]=e.target.checked;save();render()}});
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto whitespace-nowrap">
+      <button data-tab="overview" class="tab-btn px-4 py-2.5 text-xs sm:text-sm cursor-pointer tab-active">1. Tổng quan &amp; Kiến trúc</button>
+      <button data-tab="tasks" class="tab-btn px-4 py-2.5 text-xs sm:text-sm cursor-pointer tab-inactive">2. Tiến độ 13 Phân hệ (Checklist Con)</button>
+      <button data-tab="kpis" class="tab-btn px-4 py-2.5 text-xs sm:text-sm cursor-pointer tab-inactive">3. Ngân sách Độ trễ &amp; KPI</button>
+      <button data-tab="logs" class="tab-btn px-4 py-2.5 text-xs sm:text-sm cursor-pointer tab-inactive">4. Nhật ký &amp; Lưu trữ</button>
+    </nav>
 
-$('lang').onclick=()=>{lang=lang==='vi'?'en':'vi';save();render()};
-$('dk').onclick=()=>{dk=!dk;save();render()};
-$('rs').onclick=()=>{if(confirm(UI.cf[lang])){done={};save();render()}};
-render();
-</script>
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel space-y-5">
+      <!-- Top Summary Stats -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Tiến độ bước con</div>
+          <div id="stat-sub-pct" class="text-2xl font-bold font-mono tabular-nums text-[var(--foreground)]">0%</div>
+          <div class="w-full h-1.5 bg-[var(--secondary)] rounded-full overflow-hidden mt-2">
+            <div id="stat-bar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="stat-sub-label" class="text-xs text-[var(--muted-foreground)] pt-0.5">0 / 0 bước con</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Đầu mục cha hoàn thành</div>
+          <div id="stat-done" class="text-2xl font-bold font-mono tabular-nums text-[var(--success)]">0</div>
+          <div id="stat-total-label" class="text-xs text-[var(--muted-foreground)]">/ 44 đầu mục</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Đang thực hiện</div>
+          <div id="stat-inprogress" class="text-2xl font-bold font-mono tabular-nums text-[var(--warning)]">0</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Đang triển khai</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Bị chặn (Blocked)</div>
+          <div id="stat-blocked" class="text-2xl font-bold font-mono tabular-nums text-[var(--error)]">0</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Cần xử lý gấp</div>
+        </div>
+      </div>
+
+      <!-- Layer 1: 4 Application Streams -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Tầng Ứng dụng — 4 Luồng Pipeline (Bề mặt LLM &amp; RAG)</h2>
+          <span id="layer-app-pct" class="text-xs font-mono font-semibold text-[var(--primary)]">0%</span>
+        </div>
+        <div id="stream-cards-app" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Layer 2: 9 Deep CS & Bilingual Pillars -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Tầng Nền tảng — 8 Trụ cột CS &amp; Ngoại ngữ (EN TOEIC 850 + JA N2)</h2>
+          <span id="layer-cs-pct" class="text-xs font-mono font-semibold text-[var(--primary)]">0%</span>
+        </div>
+        <div id="stream-cards-cs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Interactive Architecture Map -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Bản đồ Trạng thái Toàn hệ thống</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Nhấn vào bất kỳ đầu mục nào để mở thẳng danh sách bước con của nó.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]">
+            <span class="flex items-center gap-1.5"><span class="status-dot bg-[var(--success)]"></span>Hoàn thành</span>
+            <span class="flex items-center gap-1.5"><span class="status-dot bg-[var(--warning)]"></span>Đang làm</span>
+            <span class="flex items-center gap-1.5"><span class="status-dot bg-[var(--error)]"></span>Bị chặn</span>
+            <span class="flex items-center gap-1.5"><span class="status-dot bg-[var(--muted-foreground)]"></span>Chưa làm</span>
+          </div>
+        </div>
+        <div id="arch-map" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TASKS -->
+    <section id="tab-tasks" class="tab-panel hidden space-y-4">
+      <!-- Filters & Add Task -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <input id="filter-search" type="text" placeholder="Tìm đầu mục cha hoặc bước con (HNSW, PagedAttention, Outbox...)" class="flex-1 min-w-[180px] px-3 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+            <select id="filter-layer" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="all">Cả 2 tầng</option>
+              <option value="app">Tầng Ứng dụng (4 Luồng)</option>
+              <option value="cs">Tầng Nền tảng CS (8 Trụ cột)</option>
+            </select>
+            <select id="filter-stream" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+            <select id="filter-status" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="all">Mọi trạng thái</option>
+              <option value="todo">Chưa làm</option>
+              <option value="in_progress">Đang làm</option>
+              <option value="done">Hoàn thành</option>
+              <option value="blocked">Bị chặn</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-expand-all" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">
+              Mở rộng tất cả
+            </button>
+            <button id="btn-toggle-add" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+              + Thêm đầu mục
+            </button>
+          </div>
+        </div>
+
+        <!-- Add Task Collapsible Form -->
+        <form id="form-add-task" class="hidden pt-3 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <select id="new-task-stream" class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+          <input id="new-task-title" type="text" required placeholder="Tên đầu mục cha mới..." class="px-3 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <div class="flex gap-2">
+            <input id="new-task-spec" type="text" placeholder="Thông số / mô tả kỹ thuật..." class="flex-1 min-w-0 px-3 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer shrink-0">Lưu</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Task List Container -->
+      <div id="tasks-container" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 3: KPIS & LATENCY BUDGET -->
+    <section id="tab-kpis" class="tab-panel hidden space-y-4">
+      <!-- Latency Budget 1500ms -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Ngân sách Độ trễ End-to-End (Latency Budget ≤ 1.500ms)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Theo dõi thời gian thực tế của 6 công đoạn trong luồng Online (Trụ cột 7: System Design).</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-[var(--muted-foreground)]">Tổng đo thực tế:</span>
+            <span id="latency-total-badge" class="px-2.5 py-1 rounded-md font-mono font-bold bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)]">0 ms / 1.500 ms</span>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-[var(--secondary)] rounded-full overflow-hidden">
+          <div id="latency-total-bar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-medium">Công đoạn xử lý</th>
+                <th class="py-2 px-3 font-medium">Ngân sách (ms)</th>
+                <th class="py-2 px-3 font-medium">Thực tế (ms)</th>
+                <th class="py-2 pl-3 font-medium">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="latency-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- General KPIs -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div>
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Chỉ số Kỹ thuật &amp; Continuous Evaluation Gate</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Nhập giá trị đo thực tế trên Golden Dataset để kiểm tra ngưỡng triển khai Production.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2.5 pr-3 font-medium">Chỉ số (Metric)</th>
+                <th class="py-2.5 px-3 font-medium">Mục tiêu kiến trúc</th>
+                <th class="py-2.5 px-3 font-medium">Giá trị thực tế</th>
+                <th class="py-2.5 px-3 font-medium">Đánh giá</th>
+                <th class="py-2.5 pl-3 font-medium">Ghi chú đo đạc</th>
+              </tr>
+            </thead>
+            <tbody id="kpi-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LOGS & STORAGE -->
+    <section id="tab-logs" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Add Log -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Ghi Nhật ký Thử nghiệm</h2>
+          <form id="form-add-log" class="space-y-2.5">
+            <div>
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">Phân hệ / Trụ cột</label>
+              <select id="log-tag" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                <option value="Hybrid Indexing">Offline 1: Hybrid Indexing</option>
+                <option value="SFT / DPO">Offline 2: SLM (SFT/DPO/Quantize)</option>
+                <option value="Online vLLM">Online: Retrieval &amp; vLLM</option>
+                <option value="Docker / Infra">Hạ tầng Docker</option>
+                <option value="CS · Linear Algebra / DSA">CS: Linear Algebra &amp; DSA</option>
+                <option value="CS · OS / Distributed">CS: OS &amp; Distributed Systems</option>
+                <option value="CS · DB / Security">CS: Database &amp; Security</option>
+                <option value="CS · System Design / AI-Native">CS: System Design &amp; AI-Native</option>
+                <option value="CS · Bilingual (EN/JA)">CS 9: Ngoại ngữ (EN TOEIC 850 + JA N2)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">Nội dung thử nghiệm / Kết quả</label>
+              <textarea id="log-content" rows="4" required placeholder="VD: Bật mmap() cho FAISS giảm thời gian khởi động từ 18s xuống 1.2s..." class="w-full px-3 py-2 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]"></textarea>
+            </div>
+            <button type="submit" class="w-full py-2 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+              + Thêm vào nhật ký
+            </button>
+          </form>
+
+          <div class="pt-3 border-t border-[var(--border)] space-y-2">
+            <h3 class="text-xs font-semibold text-[var(--foreground)]">Quản lý dữ liệu cục bộ</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Dữ liệu tự động lưu trên trình duyệt (`localStorage`). Bạn có thể đặt lại toàn bộ về trạng thái ban đầu.</p>
+            <button id="btn-reset" type="button" class="w-full py-1.5 rounded-lg text-xs font-medium border border-[var(--error)] text-[var(--error)] hover:opacity-80 cursor-pointer">
+              Đặt lại dữ liệu mặc định
+            </button>
+          </div>
+        </div>
+
+        <!-- Log Timeline -->
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Lịch sử Thử nghiệm &amp; Vòng lặp DPO</h2>
+            <span id="log-count" class="text-xs text-[var(--muted-foreground)]">0 mục</span>
+          </div>
+          <div id="logs-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast notification -->
+    <div id="toast" class="fixed bottom-4 right-4 hidden px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--foreground)] text-[var(--background)] shadow-lg z-50"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_V4 = 'hybrid_rag_slm_vllm_tracker_v4';
+    const STORAGE_KEY_V3 = 'hybrid_rag_slm_vllm_tracker_v3';
+    const STORAGE_KEY_V2 = 'hybrid_rag_slm_vllm_tracker_v2';
+    const STORAGE_KEY_V1 = 'hybrid_rag_slm_vllm_tracker_v1';
+
+    const STREAMS = [
+      { id: 'offline1', layer: 'app', name: '1. Luồng Offline 1: Hybrid Indexing', short: 'Offline 1 · Indexing', desc: 'Document Parsing, Semantic Chunking, FAISS Dense & BM25 Sparse' },
+      { id: 'offline2', layer: 'app', name: '2. Luồng Offline 2: SLM (SFT → DPO → Quantize)', short: 'Offline 2 · Training', desc: 'QLoRA SFT, LoRA DPO (Hard Negatives) và lượng tử hóa AWQ/FP8' },
+      { id: 'online', layer: 'app', name: '3. Luồng Online: Retrieval & vLLM Serving', short: 'Online · Serving', desc: 'FastAPI song song, RRF (k=60), Rerank, Guided Decoding & Validation' },
+      { id: 'infra', layer: 'app', name: '4. Hạ tầng Triển khai & Giám sát (Docker)', short: 'Hạ tầng · Docker', desc: '4 containers tách biệt CPU/GPU và vòng lặp dữ liệu DPO' },
+      { id: 'cs1', layer: 'cs', name: 'CS 1. Đại số tuyến tính (Linear Algebra)', short: 'CS 1 · Linear Algebra', desc: 'Inner Product & Tiling L1/L2, Low-Rank LoRA (ΔW = B·A), AWQ/FP8' },
+      { id: 'cs2', layer: 'cs', name: 'CS 2. Cấu trúc dữ liệu & Giải thuật (DSA)', short: 'CS 2 · DSA', desc: 'HNSW O(log N), Block-Max WAND, Radix Tree APC, Min-Heap RRF' },
+      { id: 'cs3', layer: 'cs', name: 'CS 3. Nguyên lý Hệ điều hành (OS)', short: 'CS 3 · Operating Systems', desc: 'PagedAttention, Copy-on-Write, Zero-Copy mmap(), Tránh GIL' },
+      { id: 'cs4', layer: 'cs', name: 'CS 4. Mạng & Hệ thống phân tán', short: 'CS 4 · Distributed', desc: 'HTTP/2-3 + SSE, gRPC/Protobuf, Backpressure/429, Sharded Scatter-Gather' },
+      { id: 'cs5', layer: 'cs', name: 'CS 5. Cơ sở dữ liệu chuyên sâu (DB Internals)', short: 'CS 5 · DB Internals', desc: 'B+ Tree vs LSM-Tree, Dual-Write Consistency (Outbox + CDC)' },
+      { id: 'cs6', layer: 'cs', name: 'CS 6. An ninh mạng (AI Cybersecurity)', short: 'CS 6 · Cybersecurity', desc: 'Chống Indirect Prompt Injection, Document-Level ACL Pre-filter, Sandbox' },
+      { id: 'cs7', layer: 'cs', name: 'CS 7. Thiết kế Hệ thống (System Design)', short: 'CS 7 · System Design', desc: 'Latency Budget 1.500ms, Redis Semantic Cache (15ms), Adaptive Routing' },
+      { id: 'cs8', layer: 'cs', name: 'CS 8. Quy trình AI-Native Engineering', short: 'CS 8 · AI-Native', desc: 'Spec-Driven Coding, CI/CD Continuous Eval Gate, Data Flywheel DPO' },
+      { id: 'cs9', layer: 'cs', name: 'CS 9. Ngoại ngữ & Đa ngôn ngữ (EN TOEIC 850 + JA N2)', short: 'CS 9 · Bilingual EN/JA', desc: 'SudachiPy/MeCab BM25, Cross-Lingual RAG, Keigo SLM, Papers/RFC & JA Specs' }
+    ];
+
+    function mkSubs(prefix, texts) {
+      return texts.map((text, idx) => ({ id: `${prefix}_s${idx + 1}`, text, done: false }));
+    }
+
+    const DEFAULT_STATE = {
+      tasks: [
+        // Offline 1
+        {
+          id: 't1_1', stream: 'offline1', code: '1.1', status: 'todo', custom: false,
+          title: 'Document Parsing & Semantic Chunking',
+          spec: 'PDF/DOCX/MD → Parent-Child Chunks (300–512 tokens, overlap 15%), lưu văn bản gốc & metadata vào PostgreSQL/SQLite.',
+          subtasks: mkSubs('t1_1', [
+            'Xây dựng parser trích xuất cấu trúc tiêu đề phân cấp từ PDF, DOCX và Markdown',
+            'Cài đặt bộ cắt Parent Document → Child Chunks (300–512 tokens, overlap 15%)',
+            'Thiết kế bảng PostgreSQL/SQLite lưu văn bản gốc & metadata (tài liệu, chương, trang)',
+            'Viết unit test kiểm tra giữ nguyên ngữ cảnh tiêu đề và giới hạn token'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 't1_2', stream: 'offline1', code: '1.2', status: 'todo', custom: false,
+          title: 'Dense Vector Index (FAISS)',
+          spec: 'Embedding bge-m3 / Qwen3-Embedding; FAISS IndexFlatIP (<500k) hoặc IndexIVFFlat / HNSW.',
+          subtasks: mkSubs('t1_2', [
+            'Tích hợp pipeline batch embedding với bge-m3 hoặc Qwen3-Embedding',
+            'Chuẩn hóa L2 toàn bộ vector đầu ra trước khi đưa vào chỉ mục',
+            'Xây dựng FAISS IndexFlatIP (<500k chunks) hoặc IndexIVFFlat / HNSW (>500k)',
+            'Lưu ánh xạ vector_id ↔ chunk_id và kiểm thử recall trên tập mẫu'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 't1_3', stream: 'offline1', code: '1.3', status: 'todo', custom: false,
+          title: 'Sparse Lexical Index (BM25)',
+          spec: 'Tách từ Việt/Anh chuẩn hóa giữ ký hiệu kỹ thuật; lập chỉ mục BM25s / Rank-BM25 lưu file nhị phân.',
+          subtasks: mkSubs('t1_3', [
+            'Xây dựng bộ tiền xử lý & tách từ Việt/Anh giữ nguyên mã hiệu, ký hiệu kỹ thuật',
+            'Lập chỉ mục nghịch đảo bằng BM25s hoặc Rank-BM25',
+            'Serialize chỉ mục ra file nhị phân trên đĩa và đo thời gian nạp vào RAM'
+          ]),
+          note: '', link: ''
+        },
+        // Offline 2
+        {
+          id: 't2_1', stream: 'offline2', code: '2.1', status: 'todo', custom: false,
+          title: 'SFT (Supervised Fine-Tuning)',
+          spec: '2.000–10.000 mẫu sạch; QLoRA rank 16–32; mask loss phần prompt.',
+          subtasks: mkSubs('t2_1', [
+            'Thu thập và làm sạch 2.000–10.000 mẫu (System Prompt + Context + Query → JSON Output)',
+            'Thiết lập cấu hình QLoRA (rank 16–32, target linear layers)',
+            'Cài đặt prompt loss masking để mô hình chỉ tính loss trên phần trả lời',
+            'Huấn luyện SFT và đánh giá tỷ lệ đúng schema + độ bám ngữ cảnh trên tập val'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 't2_2', stream: 'offline2', code: '2.2', status: 'todo', custom: false,
+          title: 'DPO (Direct Preference Optimization)',
+          spec: 'Chosen vs Rejected (Hard Negatives từ lỗi SFT); LoRA DPO β = 0.1.',
+          subtasks: mkSubs('t2_2', [
+            'Chạy suy luận mô hình SFT để thu thập các ca lỗi ảo giác / sai schema làm Hard Negatives',
+            'Xây dựng tập cặp (Prompt + Context, Chosen, Rejected) đã kiểm duyệt',
+            'Huấn luyện LoRA DPO với β = 0.1 và theo dõi reward margin',
+            'So sánh tỷ lệ ảo giác trước và sau DPO trên bộ test cố định'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 't2_3', stream: 'offline2', code: '2.3', status: 'todo', custom: false,
+          title: 'Merge Adapter & Quantization (AWQ / FP8)',
+          spec: 'merge_and_unload; lượng tử hóa AWQ 4-bit hoặc FP8 giữ >99% độ chính xác.',
+          subtasks: mkSubs('t2_3', [
+            'Gộp trọng số LoRA vào base model bằng merge_and_unload và kiểm tra checksum',
+            'Chạy calibration và lượng tử hóa sang AWQ 4-bit hoặc FP8 (GPU Ada/Hopper)',
+            'Benchmark độ chính xác (phải giữ >99%) và mức tiêu thụ VRAM trước/sau lượng tử hóa'
+          ]),
+          note: '', link: ''
+        },
+        // Online
+        {
+          id: 't3_1', stream: 'online', code: '3.1', status: 'todo', custom: false,
+          title: 'Query Routing & Parallel Retrieval (FastAPI)',
+          spec: 'FastAPI bất đồng bộ gọi song song FAISS Top-20 và BM25 Top-20.',
+          subtasks: mkSubs('t3_1', [
+            'Thiết kế API endpoint FastAPI bất đồng bộ nhận query và metadata người dùng',
+            'Gọi song song FAISS (Top-20) và BM25 (Top-20) bằng asyncio.gather',
+            'Xử lý timeout độc lập và fallback an toàn nếu một trong hai nhánh chậm'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 't3_2', stream: 'online', code: '3.2', status: 'todo', custom: false,
+          title: 'Reciprocal Rank Fusion (RRF)',
+          spec: 'Hợp nhất 2 danh sách với k = 60, chọn Top-15 ứng viên.',
+          subtasks: mkSubs('t3_2', [
+            'Cài đặt hàm tính điểm RRF_Score(d) = 1/(60+rank_FAISS) + 1/(60+rank_BM25)',
+            'Khử trùng lặp chunk_id và trích xuất Top-15 ứng viên cao nhất',
+            'Viết test xác minh thứ hạng khi một chunk chỉ xuất hiện ở 1 trong 2 danh sách'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 't3_3', stream: 'online', code: '3.3', status: 'todo', custom: false,
+          title: 'Cross-Encoder Reranking',
+          spec: 'bge-reranker-v2-m3 (ONNX/CPU hoặc GPU chung), lọc Top-3..5, sắp xếp theo tài liệu gốc.',
+          subtasks: mkSubs('t3_3', [
+            'Xuất mô hình bge-reranker-v2-m3 sang ONNX Runtime (CPU/FP16 GPU)',
+            'Chấm điểm batch 15 cặp (Query, Chunk) và lọc Top-3 đến Top-5',
+            'Sắp xếp lại Top-K theo thứ tự logic của tài liệu gốc chống Lost in the Middle'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 't3_4', stream: 'online', code: '3.4', status: 'todo', custom: false,
+          title: 'Prompt Assembly & Guided Decoding trên vLLM',
+          spec: 'Template SFT/DPO, vLLM OpenAI-Compatible Server, guided_json/xgrammar, APC.',
+          subtasks: mkSubs('t3_4', [
+            'Đồng bộ chính xác prompt template giữa bước SFT/DPO và luồng Online',
+            'Tích hợp client gọi vLLM OpenAI-Compatible Server kèm guided_json / xgrammar',
+            'Bật Automatic Prefix Caching (APC) và đo mức giảm TTFT cho System Prompt cố định'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 't3_5', stream: 'online', code: '3.5', status: 'todo', custom: false,
+          title: 'Post-Validation & Trả kết quả',
+          spec: 'Kiểm tra ràng buộc nghiệp vụ (mã trích dẫn nguồn tồn tại trong Top-K ngữ cảnh).',
+          subtasks: mkSubs('t3_5', [
+            'Parse & validate JSON đầu ra theo Pydantic Schema nghiệp vụ',
+            'Kiểm tra mọi mã trích dẫn nguồn (citation_id) đều nằm trong Top-K ngữ cảnh đã cấp',
+            'Thiết kế cơ chế retry hoặc gắn cờ cảnh báo nếu phát hiện trích dẫn không hợp lệ'
+          ]),
+          note: '', link: ''
+        },
+        // Infra
+        {
+          id: 't4_1', stream: 'infra', code: '4.1', status: 'todo', custom: false,
+          title: 'Container 1 — api-orchestrator (CPU)',
+          spec: 'FastAPI (Uvicorn workers), BM25 trong RAM, RRF và asyncio.',
+          subtasks: mkSubs('t4_1', [
+            'Viết Dockerfile nhẹ (multi-stage) cho api-orchestrator chạy Uvicorn workers',
+            'Mount volume chứa file BM25 nhị phân và nạp sẵn vào RAM khi startup',
+            'Cấu hình healthcheck (/healthz, /readyz) và giới hạn CPU/RAM trong Docker Compose'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 't4_2', stream: 'infra', code: '4.2', status: 'todo', custom: false,
+          title: 'Container 2 — retrieval-worker (CPU / GPU nhẹ)',
+          spec: 'Embedding, FAISS index và Cross-Encoder Reranker tối ưu ONNX/FP16.',
+          subtasks: mkSubs('t4_2', [
+            'Đóng gói Dockerfile chứa Embedding model, FAISS index và ONNX Reranker',
+            'Cấu hình batching nội bộ cho embedding và reranking để tối ưu thông lượng',
+            'Thiết lập readiness probe đảm bảo chỉ nhận traffic sau khi nạp xong index'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 't4_3', stream: 'infra', code: '4.3', status: 'todo', custom: false,
+          title: 'Container 3 — vllm-engine (GPU chuyên dụng)',
+          spec: 'SLM AWQ/FP8, --gpu-memory-utilization 0.85, --enable-prefix-caching.',
+          subtasks: mkSubs('t4_3', [
+            'Cấu hình NVIDIA Container Toolkit và gắn GPU chuyên dụng trong Docker Compose',
+            'Thiết lập cờ --gpu-memory-utilization 0.85 và --enable-prefix-caching',
+            'Load-test đồng thời nhiều request để kiểm tra PagedAttention không bị OOM'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 't4_4', stream: 'infra', code: '4.4', status: 'todo', custom: false,
+          title: 'Container 4 — postgres-store & observability',
+          spec: 'Lưu tài liệu gốc, lịch sử truy vấn và cặp (Context, Output, User Edit) cho DPO.',
+          subtasks: mkSubs('t4_4', [
+            'Khởi tạo PostgreSQL container với volume bền vững và chính sách backup',
+            'Ghi log truy vấn, độ trễ từng bước và cặp (Context, Output, User Edit)',
+            'Kết nối Prometheus/Grafana (hoặc dashboard log) theo dõi P95 latency & error rate'
+          ]),
+          note: '', link: ''
+        },
+
+        // CS 1: Linear Algebra
+        {
+          id: 'cs1_1', stream: 'cs1', code: 'CS1.1', status: 'todo', custom: false,
+          title: 'Tích vô hướng (Inner Product) & Matrix Tiling',
+          spec: 'Chuẩn hóa vector L2 (‖v‖₂ = 1) và tối ưu nhân ma trận Q×Dᵀ vừa bộ nhớ đệm L1/L2.',
+          subtasks: mkSubs('cs1_1', [
+            'Xác minh toàn bộ vector query & document đều được chuẩn hóa L2 (‖v‖₂ = 1)',
+            'Benchmark phép nhân ma trận batch Q×Dᵀ với kích thước block tối ưu cho L1/L2 cache',
+            'So sánh tốc độ SIMD/BLAS (AVX2/AVX-512 hoặc cuBLAS) trên tập >500k vectors'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs1_2', stream: 'cs1', code: 'CS1.2', status: 'todo', custom: false,
+          title: 'Phân rã hạng thấp (Low-Rank Decomposition) trong LoRA',
+          spec: 'Xấp xỉ ΔW = B·A với r ≪ min(d, k), phân tích intrinsic rank chọn rank 16–32.',
+          subtasks: mkSubs('cs1_2', [
+            'Thử nghiệm ablation với rank r ∈ {8, 16, 32} và hệ số lora_alpha tương ứng',
+            'Theo dõi validation loss & độ chính xác JSON để tìm intrinsic rank tối ưu không overfit',
+            'Ghi lại bảng đánh đổi giữa dung lượng adapter, thời gian train và chất lượng đầu ra'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs1_3', stream: 'cs1', code: 'CS1.3', status: 'todo', custom: false,
+          title: 'Lượng tử hóa Activation-Aware (AWQ / FP8)',
+          spec: 'Ánh xạ FP16 sang INT4/FP8; bảo vệ 1% kênh trọng số có biên độ kích hoạt lớn nhất.',
+          subtasks: mkSubs('cs1_3', [
+            'Chọn tập calibration đại diện đúng phân phối domain doanh nghiệp (128–512 mẫu)',
+            'Chạy AWQ bảo vệ 1% salient channels hoặc FP8 dynamic scaling trên Ada/Hopper',
+            'Đo perplexity & exact-match JSON giữa FP16 gốc và bản lượng tử hóa (mục tiêu >99%)'
+          ]),
+          note: '', link: ''
+        },
+
+        // CS 2: DSA
+        {
+          id: 'cs2_1', stream: 'cs2', code: 'CS2.1', status: 'todo', custom: false,
+          title: 'Đồ thị HNSW (FAISS) & Block-Max WAND (BM25)',
+          spec: 'HNSW O(log N) cho FAISS và Block-Max WAND Min-Heap pruning cho BM25.',
+          subtasks: mkSubs('cs2_1', [
+            'Tinh chỉnh tham số HNSW (M, efConstruction, efSearch) cân bằng giữa Recall@20 và latency',
+            'Bật/kiểm tra cơ chế cắt tỉa Block-Max WAND trong BM25s trên tập tài liệu lớn',
+            'So sánh độ trễ P99 giữa duyệt tuần tự O(N·d) và HNSW + WAND'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs2_2', stream: 'cs2', code: 'CS2.2', status: 'todo', custom: false,
+          title: 'Cây tiền tố (Radix Tree) cho vLLM Prefix Caching',
+          spec: 'Cấu trúc System Prompt cố định ở đầu để Radix Tree tái sử dụng KV Cache trong O(L).',
+          subtasks: mkSubs('cs2_2', [
+            'Chuẩn hóa phần System Prompt & Few-shot bất biến đặt tuyệt đối ở đầu chuỗi token',
+            'Loại bỏ biến động (timestamp, request_id) khỏi phần prefix để tránh cache miss',
+            'Đo tỷ lệ Prefix Cache Hit Rate trên metrics của vLLM dưới tải thực tế'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs2_3', stream: 'cs2', code: 'CS2.3', status: 'todo', custom: false,
+          title: 'Min-Heap & Hash Map cho hợp nhất RRF',
+          spec: 'Hash Map O(N) tích lũy điểm theo doc_id + Min-Heap trích Top-K trong O(N log K).',
+          subtasks: mkSubs('cs2_3', [
+            'Cài đặt tích lũy điểm RRF bằng Hash Map theo doc_id trong O(N)',
+            'Dùng Min-Heap kích thước K (heapq.nlargest) trích xuất Top-15 trong O(N log K)',
+            'Viết micro-benchmark đảm bảo bước RRF hoàn thành dưới 2ms'
+          ]),
+          note: '', link: ''
+        },
+
+        // CS 3: Operating Systems
+        {
+          id: 'cs3_1', stream: 'cs3', code: 'CS3.1', status: 'todo', custom: false,
+          title: 'PagedAttention & Copy-on-Write (CoW) trên VRAM',
+          spec: 'Phân trang KV Cache (16 tokens/block + Block Table) loại bỏ 60–80% phân mảnh VRAM.',
+          subtasks: mkSubs('cs3_1', [
+            'Kiểm tra cấu hình block_size (16 tokens/block) và KV cache block utilization trên vLLM',
+            'Đo mức tiết kiệm VRAM và số lượng request đồng thời tối đa (max_num_seqs)',
+            'Kiểm thử Copy-on-Write khi sinh nhiều ứng viên (n > 1) từ cùng một prompt'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs3_2', stream: 'cs3', code: 'CS3.2', status: 'todo', custom: false,
+          title: 'Zero-Copy I/O (mmap) cho FAISS & BM25',
+          spec: 'Dùng mmap() ánh xạ file index từ SSD vào địa chỉ ảo để OS tự nạp trang theo nhu cầu.',
+          subtasks: mkSubs('cs3_2', [
+            'Chuyển chế độ nạp FAISS sang IO_FLAG_MMAP và BM25s sang mmap=True',
+            'Đo thời gian cold-start và lượng RAM resident (RSS) trước/sau khi dùng mmap()',
+            'Kiểm tra page fault latency trên SSD NVMe khi chạy truy vấn ngẫu nhiên'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs3_3', stream: 'cs3', code: 'CS3.3', status: 'todo', custom: false,
+          title: 'Tách tác vụ CPU khỏi GIL (ProcessPool / C++/Rust)',
+          spec: 'FastAPI epoll cho I/O mạng; đẩy tokenize, RRF, ONNX Reranker sang ProcessPool hoặc C++/Rust.',
+          subtasks: mkSubs('cs3_3', [
+            'Profile event loop FastAPI để phát hiện các tác vụ CPU-bound gây block epoll',
+            'Đẩy tokenize và ONNX Reranker sang ProcessPoolExecutor hoặc thư viện native Rust/C++',
+            'Kiểm thử tải đồng thời xác nhận không còn hiện tượng nghẽn GIL'
+          ]),
+          note: '', link: ''
+        },
+
+        // CS 4: Networking & Distributed
+        {
+          id: 'cs4_1', stream: 'cs4', code: 'CS4.1', status: 'todo', custom: false,
+          title: 'HTTP/2-3 + SSE Streaming & gRPC/Protobuf nội bộ',
+          spec: 'SSE đẩy từng token về client; gRPC + Protobuf giữa api-orchestrator và retrieval-worker.',
+          subtasks: mkSubs('cs4_1', [
+            'Cài đặt Server-Sent Events (SSE) trên HTTP/2 stream từng token từ vLLM về client',
+            'Định nghĩa file .proto và sinh mã gRPC giữa api-orchestrator và retrieval-worker',
+            'So sánh độ trễ serialize/deserialize và kích thước payload giữa gRPC/Protobuf và JSON REST'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs4_2', stream: 'cs4', code: 'CS4.2', status: 'todo', custom: false,
+          title: 'Backpressure & Circuit Breaker',
+          spec: 'Bounded queue trước GPU và từ chối sớm HTTP 429 Too Many Requests kèm Retry-After.',
+          subtasks: mkSubs('cs4_2', [
+            'Cấu hình bounded queue (giới hạn số request chờ) trước vLLM engine',
+            'Trả về HTTP 429 Too Many Requests kèm header Retry-After khi vượt ngưỡng',
+            'Cài đặt Circuit Breaker tự ngắt tạm thời khi retrieval-worker hoặc vLLM lỗi liên tiếp'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs4_3', stream: 'cs4', code: 'CS4.3', status: 'todo', custom: false,
+          title: 'Sharded Retrieval (Scatter-Gather & Timeout P99)',
+          spec: 'Phân mảnh FAISS/BM25 trên nhiều node; Coordinator gửi Scatter-Gather kèm timeout cứng 50ms.',
+          subtasks: mkSubs('cs4_3', [
+            'Thiết kế chiến lược phân mảnh (sharding key theo tenant hoặc hash doc_id)',
+            'Cài đặt Coordinator gửi truy vấn song song (Scatter-Gather) tới các shard',
+            'Áp dụng timeout cứng 50ms chấp nhận partial results để bảo vệ độ trễ đuôi P99'
+          ]),
+          note: '', link: ''
+        },
+
+        // CS 5: Database Internals
+        {
+          id: 'cs5_1', stream: 'cs5', code: 'CS5.1', status: 'todo', custom: false,
+          title: 'Tối ưu lưu trữ Ghi cao (LSM-Tree / Time-Partitioned)',
+          spec: 'RocksDB (LSM-Tree) hoặc bảng phân vùng theo thời gian trong PostgreSQL cho log DPO.',
+          subtasks: mkSubs('cs5_1', [
+            'Thiết kế bảng phân vùng theo ngày/tháng (time-partitioned) trong PostgreSQL cho query logs',
+            'Đánh giá RocksDB / LSM-Tree cho luồng ghi phản hồi tốc độ cao nếu vượt ngưỡng IOPS',
+            'Cài đặt chính sách retention & nén phân vùng cũ tự động'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs5_2', stream: 'cs5', code: 'CS5.2', status: 'todo', custom: false,
+          title: 'Dual-Write Consistency (Transactional Outbox + CDC)',
+          spec: 'Ghi bảng outbox trong cùng giao dịch ACID Postgres; CDC worker đồng bộ sang FAISS/BM25.',
+          subtasks: mkSubs('cs5_2', [
+            'Tạo bảng document_outbox ghi sự kiện INSERT/UPDATE/DELETE trong cùng transaction ACID',
+            'Xây dựng CDC worker đọc outbox và cập nhật idempotent sang FAISS và BM25',
+            'Kiểm thử kịch bản crash giữa chừng để đảm bảo không lệch pha dữ liệu giữa Postgres & Index'
+          ]),
+          note: '', link: ''
+        },
+
+        // CS 6: Cybersecurity
+        {
+          id: 'cs6_1', stream: 'cs6', code: 'CS6.1', status: 'todo', custom: false,
+          title: 'Phòng thủ Indirect Prompt Injection',
+          spec: 'Tách System Role & Data Delimiters, Injection Classifier, khóa đầu ra bằng xgrammar.',
+          subtasks: mkSubs('cs6_1', [
+            'Bao bọc toàn bộ chunk truy xuất bằng Data Delimiters rõ ràng, tách biệt System Role',
+            'Tích hợp bộ phân loại phát hiện Prompt Injection trước khi nhồi context vào prompt',
+            'Khóa chặt schema đầu ra bằng xgrammar để chặn URL/lệnh ngoài ý muốn',
+            'Chạy bộ red-team test với các PDF chứa chỉ dẫn ẩn (chữ trắng trên nền trắng)'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs6_2', stream: 'cs6', code: 'CS6.2', status: 'todo', custom: false,
+          title: 'Document-Level ACL / RBAC Pre-filtering',
+          spec: 'Lọc quyền theo tenant_id, role_id TRƯỚC khi chạy tìm kiếm FAISS & BM25.',
+          subtasks: mkSubs('cs6_2', [
+            'Gắn metadata tenant_id và role_id vào mọi chunk trong quá trình indexing',
+            'Cài đặt bộ lọc IDSelector / bitset Pre-filtering ngay trước khi search FAISS và BM25',
+            'Viết test bảo mật xác minh user không thể truy xuất chéo tài liệu giữa các tenant'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs6_3', stream: 'cs6', code: 'CS6.3', status: 'todo', custom: false,
+          title: 'Sandboxing cho Tool Calling (Firecracker / gVisor)',
+          spec: 'Cô lập tiến trình thực thi code/tool trong microVM Firecracker hoặc gVisor tách mạng nội bộ.',
+          subtasks: mkSubs('cs6_3', [
+            'Cấu hình runtime gVisor (runsc) hoặc microVM Firecracker cho container thực thi tool',
+            'Áp dụng NetworkPolicy cô lập hoàn toàn sandbox khỏi DB nội bộ và trọng số mô hình',
+            'Giới hạn tài nguyên CPU, RAM và thời gian chạy tối đa cho mỗi lượt gọi tool'
+          ]),
+          note: '', link: ''
+        },
+
+        // CS 7: System Design
+        {
+          id: 'cs7_1', stream: 'cs7', code: 'CS7.1', status: 'todo', custom: false,
+          title: 'Kiểm soát Ngân sách Độ trễ 1.500ms',
+          spec: 'Đo 6 chặng: Gateway 30ms + Embed 25ms + Hybrid/RRF 40ms + Rerank 80ms + TTFT 120ms + Decode 1.200ms.',
+          subtasks: mkSubs('cs7_1', [
+            'Gắn OpenTelemetry span / timer chi tiết cho cả 6 công đoạn trong luồng Online',
+            'Xuất báo cáo P50/P95/P99 cho từng công đoạn và đối chiếu bảng Latency Budget',
+            'Tối ưu điểm nghẽn có độ trễ vượt ngân sách phân bổ'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs7_2', stream: 'cs7', code: 'CS7.2', status: 'todo', custom: false,
+          title: 'Semantic Caching đa tầng (Redis Vector)',
+          spec: 'Redis vector search trước vLLM: tương đồng > 0.96 trong cùng ACL trả về trong 15ms.',
+          subtasks: mkSubs('cs7_2', [
+            'Triển khai Redis Stack với chỉ mục vector cho câu hỏi đã trả lời',
+            'Áp dụng ngưỡng cosine > 0.96 kèm điều kiện khớp tuyệt đối tenant_id/role_id (ACL)',
+            'Cài đặt TTL và cơ chế xóa cache khi tài liệu nguồn cập nhật; đo tốc độ hit ≤ 15ms'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs7_3', stream: 'cs7', code: 'CS7.3', status: 'todo', custom: false,
+          title: 'Định tuyến thích ứng (Adaptive Model Routing)',
+          spec: 'Bộ phân loại nhẹ ở đầu vào: câu đơn giản → SLM 1.7B–3B; suy luận đa bước → model lớn.',
+          subtasks: mkSubs('cs7_3', [
+            'Xây dựng bộ phân loại độ phức tạp câu hỏi siêu nhẹ (<10ms)',
+            'Định tuyến câu tra cứu sự kiện vào SLM 1.7B–3B nội bộ và câu đa bước sang model fallback',
+            'Theo dõi tỷ lệ routing và mức tiết kiệm chi phí GPU thực tế'
+          ]),
+          note: '', link: ''
+        },
+
+        // CS 8: AI-Native Workflow
+        {
+          id: 'cs8_1', stream: 'cs8', code: 'CS8.1', status: 'todo', custom: false,
+          title: 'Spec-Driven & Agentic Coding',
+          spec: 'Viết đặc tả kiến trúc, API schemas, data invariants & test trước khi agent triển khai code.',
+          subtasks: mkSubs('cs8_1', [
+            'Chuẩn hóa OpenAPI Spec, JSON Output Schema và Data Invariants cho từng microservice',
+            'Xây dựng bộ contract tests & integration tests chạy tự động trước khi sinh mã',
+            'Thiết lập quy trình điều phối coding agent triển khai và tự sửa lỗi theo từng module'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs8_2', stream: 'cs8', code: 'CS8.2', status: 'todo', custom: false,
+          title: 'CI/CD cho AI (Continuous Evaluation Gate)',
+          spec: 'Mọi thay đổi chunking/LoRA/vLLM phải vượt Golden Dataset Gate: Recall@5, JSON, Faithfulness, P95.',
+          subtasks: mkSubs('cs8_2', [
+            'Xây dựng Golden Dataset chuẩn (200–500 câu hỏi kèm ground-truth chunks & JSON mẫu)',
+            'Tích hợp Eval pipeline vào CI/CD đo tự động Recall@5, JSON Schema 100%, Faithfulness và P95',
+            'Khóa cứng ngưỡng chất lượng tối thiểu: chặn deploy production nếu bất kỳ chỉ số nào tụt giảm'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs8_3', stream: 'cs8', code: 'CS8.3', status: 'todo', custom: false,
+          title: 'Vòng lặp Dữ liệu Tự cải tiến (Data Flywheel)',
+          spec: 'PII scrubbing tương tác bị chỉnh sửa trên production → gắn nhãn (Chosen, Rejected) → DPO hàng tuần.',
+          subtasks: mkSubs('cs8_3', [
+            'Xây dựng pipeline tự động thu thập các ca User Edit / Thumbs-down trên production',
+            'Tích hợp lớp ẩn danh hóa dữ liệu nhạy cảm (PII scrubbing) trước khi lưu trữ huấn luyện',
+            'Tự động đóng gói cặp (Chosen, Rejected) vào hàng đợi chạy job DPO định kỳ hàng tuần'
+          ]),
+          note: '', link: ''
+        },
+
+        // CS 9: Bilingual Engineering (EN TOEIC 850 + JA N2)
+        {
+          id: 'cs9_1', stream: 'cs9', code: 'CS9.1', status: 'todo', custom: false,
+          title: 'Tách từ & Chỉ mục Đa ngôn ngữ (SudachiPy / MeCab cho BM25)',
+          spec: 'Phân tích hình thái học tiếng Nhật (Kanji, Hiragana, Katakana, từ ghép IT) song song với tokenizer Anh/Việt cho BM25.',
+          subtasks: mkSubs('cs9_1', [
+            'Tích hợp SudachiPy hoặc MeCab + từ điển UniDic xử lý tách từ tiếng Nhật không khoảng trắng',
+            'Xây dựng bộ nhận diện ngôn ngữ (lang-detect) định tuyến tokenizer Nhật / Anh / Việt vào BM25',
+            'Viết unit test trên tài liệu đặc tả thật (設計書, 仕様書) đảm bảo không vỡ thuật ngữ kỹ thuật'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs9_2', stream: 'cs9', code: 'CS9.2', status: 'todo', custom: false,
+          title: 'Truy xuất Xuyên ngôn ngữ (Cross-Lingual Retrieval VI/EN ↔ JA)',
+          spec: 'Hỏi bằng Việt/Anh tìm chính xác trong đặc tả tiếng Nhật (và ngược lại) với bge-m3/Qwen3 + Query Expansion trước RRF.',
+          subtasks: mkSubs('cs9_2', [
+            'Cấu hình bge-m3 / Qwen3-Embedding hỗ trợ tìm kiếm xuyên ngôn ngữ Việt/Anh ↔ Nhật',
+            'Bổ sung bước Query Translation / Expansion mở rộng từ khóa IT Nhật–Anh trước khi chạy RRF',
+            'Đánh giá Cross-Lingual Recall@5 trên bộ câu hỏi thử nghiệm Việt/Anh → tài liệu Nhật'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs9_3', stream: 'cs9', code: 'CS9.3', status: 'todo', custom: false,
+          title: 'Tinh chỉnh SLM (SFT + DPO) chuẩn Kính ngữ & Văn phong Nhật (Keigo)',
+          spec: 'Tập SFT/DPO song ngữ Anh–Nhật chuyên ngành IT (要件定義 vs 基本設計, chuẩn ビジネス日本語).',
+          subtasks: mkSubs('cs9_3', [
+            'Xây dựng tập SFT/DPO song ngữ Anh–Nhật IT phân biệt chuẩn thuật ngữ (要件定義 vs 基本設計)',
+            'Tạo Hard Negatives cho DPO từ các lỗi dùng sai kính ngữ (Keigo) hoặc dịch sai thuật ngữ',
+            'Kiểm thử xuất báo cáo kỹ thuật, tóm tắt lỗi và trả lời khách hàng Nhật đạt chuẩn ビジネス日本語'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs9_4', stream: 'cs9', code: 'CS9.4', status: 'todo', custom: false,
+          title: 'Đọc sâu Research Papers & Source Code gốc (Tiếng Anh TOEIC 850+)',
+          spec: 'Đọc trực tiếp arXiv papers (PagedAttention, LoRA, AWQ, DPO) và mã nguồn C++/CUDA của vLLM, FAISS, PyTorch.',
+          subtasks: mkSubs('cs9_4', [
+            'Đọc và ghi chú kỹ thuật trực tiếp các paper gốc trên arXiv: PagedAttention, LoRA, AWQ, DPO',
+            'Đọc mã nguồn C++/CUDA của vLLM, FAISS hoặc PyTorch để gỡ lỗi và tối ưu tầng thấp',
+            'Duy trì tốc độ đọc tài liệu kỹ thuật gốc không qua dịch trung gian (mục tiêu TOEIC ≥ 850)'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs9_5', stream: 'cs9', code: 'CS9.5', status: 'todo', custom: false,
+          title: 'Viết RFC, Tài liệu Kiến trúc & Phỏng vấn Quốc tế (English)',
+          spec: 'Viết System Design Docs, RFC, API Spec, Evaluation Reports bằng tiếng Anh chuẩn và luyện System Design Interview.',
+          subtasks: mkSubs('cs9_5', [
+            'Viết toàn bộ System Design Docs, RFC và API Specs của dự án bằng tiếng Anh kỹ thuật súc tích',
+            'Xuất báo cáo Evaluation Reports (latency/cost/accuracy trade-offs) chuẩn quốc tế',
+            'Luyện trình bày và phản biện kiến trúc hệ thống bằng tiếng Anh theo chuẩn System Design Interview'
+          ]),
+          note: '', link: ''
+        },
+        {
+          id: 'cs9_6', stream: 'cs9', code: 'CS9.6', status: 'todo', custom: false,
+          title: 'Đọc hiểu Nghiệp vụ Bản địa & Làm việc Trực tiếp với Khách hàng Nhật (JLPT N2)',
+          spec: 'Đọc hiểu quy chuẩn ngành tài chính/bảo hiểm/sản xuất Nhật không qua Comtor, trao đổi 仕様確認 & báo cáo Evals.',
+          subtasks: mkSubs('cs9_6', [
+            'Thực hành đọc hiểu trực tiếp đặc tả nghiệp vụ (設計書, 仕様書) ngành tài chính/bảo hiểm/sản xuất Nhật',
+            'Chuẩn bị bộ mẫu trao đổi làm rõ yêu cầu kỹ thuật (仕様確認) và báo cáo Evals bằng tiếng Nhật',
+            'Hoàn thiện hồ sơ Global / Bridge AI Systems Engineer kết hợp AI Core + EN TOEIC 850 + JA N2'
+          ]),
+          note: '', link: ''
+        }
+      ],
+      latencyBudget: [
+        { id: 'lat1', stage: '1. Mạng & Xác thực Gateway', budget: 30, actual: '' },
+        { id: 'lat2', stage: '2. Embedding câu truy vấn', budget: 25, actual: '' },
+        { id: 'lat3', stage: '3. Truy vấn song song FAISS + BM25 + RRF', budget: 40, actual: '' },
+        { id: 'lat4', stage: '4. Cross-Encoder Reranking (Top-15)', budget: 80, actual: '' },
+        { id: 'lat5', stage: '5. vLLM Time-To-First-Token (TTFT với APC)', budget: 120, actual: '' },
+        { id: 'lat6', stage: '6. Sinh 300 tokens (~250 tok/s trên SLM lượng tử hóa)', budget: 1200, actual: '' }
+      ],
+      kpis: [
+        { id: 'k1', name: 'Tổng độ trễ End-to-End P95 (ms)', targetText: '≤ 1.500 ms', rule: 'lte', threshold: 1500, actual: '', note: '' },
+        { id: 'k2', name: 'Tuân thủ JSON Schema (guided_json / xgrammar)', targetText: '100%', rule: 'gte', threshold: 100, actual: '', note: '' },
+        { id: 'k3', name: 'Recall@5 trên Golden Dataset (%)', targetText: '≥ 90%', rule: 'gte', threshold: 90, actual: '', note: '' },
+        { id: 'k4', name: 'Số lượng mẫu SFT sạch', targetText: '2.000 – 10.000 mẫu', rule: 'gte', threshold: 2000, actual: '', note: '' },
+        { id: 'k5', name: 'Độ chính xác giữ lại sau Quantization AWQ/FP8 (%)', targetText: '> 99%', rule: 'gte', threshold: 99, actual: '', note: '' },
+        { id: 'k6', name: 'Cấu hình VRAM vLLM (--gpu-memory-utilization)', targetText: '≤ 0.85', rule: 'lte', threshold: 0.85, actual: '', note: '' },
+        { id: 'k7', name: 'Độ trễ Semantic Cache Hit trên Redis (ms)', targetText: '≤ 15 ms', rule: 'lte', threshold: 15, actual: '', note: '' },
+        { id: 'k8', name: 'Cross-Lingual Recall@5 (VI/EN ↔ JA) (%)', targetText: '≥ 85%', rule: 'gte', threshold: 85, actual: '', note: '' },
+        { id: 'k9', name: 'Độ chuẩn Kính ngữ (Keigo) & Thuật ngữ IT Nhật–Anh (%)', targetText: '≥ 95%', rule: 'gte', threshold: 95, actual: '', note: '' }
+      ],
+      logs: [
+        {
+          id: 'l1',
+          date: new Date().toLocaleDateString('vi-VN'),
+          tag: 'CS · Bilingual (EN/JA)',
+          content: 'Bổ sung Trụ cột 9: Tiếng Anh (TOEIC 850+) & Tiếng Nhật (JLPT N2) với 6 đầu mục cha, 18 bước con và 2 chỉ số KPI đa ngôn ngữ.'
+        }
+      ]
+    };
+
+    let state = loadState();
+    let activeTab = 'overview';
+    const expandedTasks = new Set();
+
+    function loadState() {
+      try {
+        const rawV4 = localStorage.getItem(STORAGE_KEY_V4);
+        if (rawV4) {
+          const parsed = JSON.parse(rawV4);
+          if (parsed.tasks && parsed.kpis && parsed.latencyBudget) return parsed;
+        }
+        // Migrate from v3, v2, or v1
+        const rawOld = localStorage.getItem(STORAGE_KEY_V3) || localStorage.getItem(STORAGE_KEY_V2) || localStorage.getItem(STORAGE_KEY_V1);
+        const fresh = structuredClone(DEFAULT_STATE);
+        if (rawOld) {
+          const old = JSON.parse(rawOld);
+          if (Array.isArray(old.tasks)) {
+            const oldMap = new Map(old.tasks.map(t => [t.id, t]));
+            fresh.tasks.forEach(t => {
+              const prev = oldMap.get(t.id);
+              if (prev) {
+                t.status = prev.status;
+                t.note = prev.note || '';
+                t.link = prev.link || '';
+                if (Array.isArray(prev.subtasks) && prev.subtasks.length) {
+                  t.subtasks = prev.subtasks;
+                } else if (prev.status === 'done') {
+                  t.subtasks.forEach(s => { s.done = true; });
+                }
+              }
+            });
+            old.tasks.filter(t => t.custom).forEach(ct => {
+              if (!Array.isArray(ct.subtasks)) ct.subtasks = [];
+              fresh.tasks.push(ct);
+            });
+          }
+          if (Array.isArray(old.latencyBudget)) fresh.latencyBudget = old.latencyBudget;
+          if (Array.isArray(old.kpis)) {
+            const oldKpiMap = new Map(old.kpis.map(k => [k.id, k]));
+            fresh.kpis.forEach(k => {
+              const prevK = oldKpiMap.get(k.id);
+              if (prevK) { k.actual = prevK.actual; k.note = prevK.note; }
+            });
+          }
+          if (Array.isArray(old.logs) && old.logs.length) fresh.logs = [...fresh.logs, ...old.logs];
+        }
+        return fresh;
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY_V4, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function statusMeta(status) {
+      switch (status) {
+        case 'done': return { label: 'Hoàn thành', dot: 'bg-[var(--success)]', badge: 'text-[var(--success)] border-[var(--success)]' };
+        case 'in_progress': return { label: 'Đang làm', dot: 'bg-[var(--warning)]', badge: 'text-[var(--warning)] border-[var(--warning)]' };
+        case 'blocked': return { label: 'Bị chặn', dot: 'bg-[var(--error)]', badge: 'text-[var(--error)] border-[var(--error)]' };
+        default: return { label: 'Chưa làm', dot: 'bg-[var(--muted-foreground)]', badge: 'text-[var(--muted-foreground)] border-[var(--border)]' };
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function countSubtasks(tasks) {
+      let total = 0, done = 0;
+      tasks.forEach(t => {
+        const subs = t.subtasks || [];
+        total += subs.length;
+        done += subs.filter(s => s.done).length;
+      });
+      return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
+    }
+
+    function syncParentStatusFromSubtasks(task) {
+      const subs = task.subtasks || [];
+      if (!subs.length) return;
+      const doneCount = subs.filter(s => s.done).length;
+      if (doneCount === subs.length) {
+        task.status = 'done';
+      } else if (doneCount > 0) {
+        if (task.status !== 'blocked') task.status = 'in_progress';
+      } else {
+        if (task.status === 'done' || task.status === 'in_progress') task.status = 'todo';
+      }
+    }
+
+    function populateStreamSelects() {
+      const filterStream = document.getElementById('filter-stream');
+      const newTaskStream = document.getElementById('new-task-stream');
+      const opts = STREAMS.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+      filterStream.innerHTML = `<option value="all">Tất cả 12 phân hệ</option>${opts}`;
+      newTaskStream.innerHTML = opts;
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.classList.toggle('tab-active', isActive);
+        btn.classList.toggle('tab-inactive', !isActive);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabId}`);
+      });
+    }
+
+    function renderStreamGroup(streams, containerId) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = streams.map(s => {
+        const items = state.tasks.filter(t => t.stream === s.id);
+        const subStats = countSubtasks(items);
+        return `
+          <div data-jump-stream="${s.id}" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2 cursor-pointer hover:border-[var(--primary)] transition-colors flex flex-col justify-between">
+            <div class="space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-xs font-semibold text-[var(--foreground)]">${escapeHtml(s.short)}</div>
+                <span class="font-mono text-xs font-bold text-[var(--primary)] shrink-0">${subStats.pct}%</span>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] line-clamp-2">${escapeHtml(s.desc)}</div>
+            </div>
+            <div class="space-y-1.5 pt-1">
+              <div class="w-full h-1.5 bg-[var(--secondary)] rounded-full overflow-hidden">
+                <div class="h-full bg-[var(--primary)] transition-all duration-300" style="width: ${subStats.pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                <span>${subStats.done}/${subStats.total} bước con</span>
+                <span class="text-[var(--link)]">Mở →</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      el.querySelectorAll('[data-jump-stream]').forEach(card => {
+        card.addEventListener('click', () => {
+          document.getElementById('filter-layer').value = 'all';
+          document.getElementById('filter-stream').value = card.dataset.jumpStream;
+          document.getElementById('filter-status').value = 'all';
+          switchTab('tasks');
+          renderTasks();
+        });
+      });
+    }
+
+    function renderOverview() {
+      const total = state.tasks.length;
+      const done = state.tasks.filter(t => t.status === 'done').length;
+      const inProg = state.tasks.filter(t => t.status === 'in_progress').length;
+      const blocked = state.tasks.filter(t => t.status === 'blocked').length;
+      const subAll = countSubtasks(state.tasks);
+
+      document.getElementById('header-progress-pct').textContent = `${subAll.pct}%`;
+      document.getElementById('stat-sub-pct').textContent = `${subAll.pct}%`;
+      document.getElementById('stat-bar').style.width = `${subAll.pct}%`;
+      document.getElementById('stat-sub-label').textContent = `${subAll.done} / ${subAll.total} bước con`;
+      document.getElementById('stat-done').textContent = done;
+      document.getElementById('stat-total-label').textContent = `/ ${total} đầu mục`;
+      document.getElementById('stat-inprogress').textContent = inProg;
+      document.getElementById('stat-blocked').textContent = blocked;
+
+      const appStreams = STREAMS.filter(s => s.layer === 'app');
+      const csStreams = STREAMS.filter(s => s.layer === 'cs');
+
+      const appSub = countSubtasks(state.tasks.filter(t => appStreams.some(s => s.id === t.stream)));
+      const csSub = countSubtasks(state.tasks.filter(t => csStreams.some(s => s.id === t.stream)));
+      document.getElementById('layer-app-pct').textContent = `${appSub.pct}% (${appSub.done}/${appSub.total} bước con)`;
+      document.getElementById('layer-cs-pct').textContent = `${csSub.pct}% (${csSub.done}/${csSub.total} bước con)`;
+
+      renderStreamGroup(appStreams, 'stream-cards-app');
+      renderStreamGroup(csStreams, 'stream-cards-cs');
+
+      const archMap = document.getElementById('arch-map');
+      archMap.innerHTML = STREAMS.map(s => {
+        const items = state.tasks.filter(t => t.stream === s.id);
+        const ss = countSubtasks(items);
+        return `
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1.5">
+            <div class="text-xs font-semibold text-[var(--foreground)] pb-1 border-b border-[var(--border)] flex items-center justify-between">
+              <span class="truncate">${escapeHtml(s.short)}</span>
+              <span class="font-mono text-xs text-[var(--muted-foreground)] shrink-0">${ss.done}/${ss.total}</span>
+            </div>
+            <div class="space-y-1">
+              ${items.map(t => {
+                const m = statusMeta(t.status);
+                const tSubs = t.subtasks || [];
+                const tDone = tSubs.filter(x => x.done).length;
+                return `
+                  <button type="button" data-jump-task="${t.id}" class="w-full text-left px-2 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center justify-between gap-2 cursor-pointer transition-colors">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="status-dot ${m.dot}"></span>
+                      <span class="font-mono text-xs text-[var(--muted-foreground)] shrink-0">${escapeHtml(t.code)}</span>
+                      <span class="text-xs text-[var(--foreground)] truncate">${escapeHtml(t.title)}</span>
+                    </div>
+                    <span class="font-mono text-xs text-[var(--muted-foreground)] shrink-0">${tDone}/${tSubs.length}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      archMap.querySelectorAll('[data-jump-task]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const task = state.tasks.find(t => t.id === btn.dataset.jumpTask);
+          if (!task) return;
+          expandedTasks.add(task.id);
+          document.getElementById('filter-layer').value = 'all';
+          document.getElementById('filter-stream').value = task.stream;
+          document.getElementById('filter-status').value = 'all';
+          document.getElementById('filter-search').value = '';
+          switchTab('tasks');
+          renderTasks();
+        });
+      });
+    }
+
+    function renderTasks() {
+      const q = document.getElementById('filter-search').value.trim().toLowerCase();
+      const fLayer = document.getElementById('filter-layer').value;
+      const fStream = document.getElementById('filter-stream').value;
+      const fStatus = document.getElementById('filter-status').value;
+
+      const streamLayerMap = new Map(STREAMS.map(s => [s.id, s.layer]));
+
+      const filtered = state.tasks.filter(t => {
+        if (fLayer !== 'all' && streamLayerMap.get(t.stream) !== fLayer) return false;
+        if (fStream !== 'all' && t.stream !== fStream) return false;
+        if (fStatus !== 'all' && t.status !== fStatus) return false;
+        if (q) {
+          const inSub = (t.subtasks || []).some(s => s.text.toLowerCase().includes(q));
+          const inMain = t.title.toLowerCase().includes(q) || t.spec.toLowerCase().includes(q) || t.code.toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q);
+          if (!inMain && !inSub) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('tasks-container');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 text-center text-xs text-[var(--muted-foreground)]">Không có đầu mục nào khớp với bộ lọc hiện tại.</div>`;
+        return;
+      }
+
+      const groupedStreams = STREAMS.filter(s => filtered.some(t => t.stream === s.id));
+      container.innerHTML = groupedStreams.map(s => {
+        const items = filtered.filter(t => t.stream === s.id);
+        const ss = countSubtasks(items);
+        const layerBadge = s.layer === 'cs' ? 'Tầng CS' : 'Tầng Ứng dụng';
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="px-4 py-3 bg-[var(--secondary)] border-b border-[var(--border)] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 rounded text-xs font-medium bg-[var(--background)] text-[var(--muted-foreground)] border border-[var(--border)] shrink-0">${layerBadge}</span>
+                <h3 class="text-xs sm:text-sm font-semibold text-[var(--foreground)] truncate">${escapeHtml(s.name)}</h3>
+              </div>
+              <span class="text-xs font-mono text-[var(--muted-foreground)] shrink-0">${ss.done}/${ss.total} bước</span>
+            </div>
+            <div class="divide-y divide-[var(--border)]">
+              ${items.map(t => {
+                const m = statusMeta(t.status);
+                const subs = t.subtasks || [];
+                const sDone = subs.filter(x => x.done).length;
+                const sPct = subs.length ? Math.round((sDone / subs.length) * 100) : 0;
+                const isOpen = expandedTasks.has(t.id) || (q.length > 0);
+                return `
+                  <div class="p-4 space-y-3">
+                    <!-- Task Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+                      <div class="min-w-0 space-y-1 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <button type="button" data-toggle-expand="${t.id}" class="px-1.5 py-0.5 rounded text-xs font-mono bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]">
+                            ${isOpen ? '▾' : '▸'}
+                          </button>
+                          <span class="status-dot ${m.dot}"></span>
+                          <span class="font-mono text-xs font-semibold text-[var(--primary)]">${escapeHtml(t.code)}</span>
+                          <span data-toggle-expand="${t.id}" class="text-xs sm:text-sm font-semibold text-[var(--foreground)] cursor-pointer hover:underline">${escapeHtml(t.title)}</span>
+                          <span class="px-2 py-0.5 rounded-full text-xs font-mono bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)]">${sDone}/${subs.length} bước</span>
+                        </div>
+                        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed pl-7">${escapeHtml(t.spec)}</p>
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0 pl-7 sm:pl-0">
+                        <select data-status-id="${t.id}" class="px-2.5 py-1 text-xs rounded-lg bg-[var(--background)] border ${m.badge} font-medium cursor-pointer">
+                          <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>Chưa làm</option>
+                          <option value="in_progress" ${t.status === 'in_progress' ? 'selected' : ''}>Đang làm</option>
+                          <option value="done" ${t.status === 'done' ? 'selected' : ''}>Hoàn thành</option>
+                          <option value="blocked" ${t.status === 'blocked' ? 'selected' : ''}>Bị chặn</option>
+                        </select>
+                        ${t.custom ? `<button type="button" data-del-task="${t.id}" class="px-2 py-1 text-xs rounded-lg border border-[var(--border)] text-[var(--error)] hover:opacity-80 cursor-pointer">Xóa</button>` : ''}
+                      </div>
+                    </div>
+
+                    <!-- Mini subtask progress bar -->
+                    <div class="pl-7">
+                      <div class="w-full h-1 bg-[var(--secondary)] rounded-full overflow-hidden">
+                        <div class="h-full bg-[var(--primary)] transition-all duration-300" style="width: ${sPct}%"></div>
+                      </div>
+                    </div>
+
+                    <!-- Expanded Subtasks & Notes -->
+                    ${isOpen ? `
+                      <div class="pl-7 space-y-3 pt-1">
+                        <div class="space-y-1.5">
+                          ${subs.map(sub => `
+                            <div class="flex items-start justify-between gap-2 px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                              <label class="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-sub-task="${t.id}" data-sub-id="${sub.id}" ${sub.done ? 'checked' : ''} class="mt-0.5 accent-[var(--primary)] cursor-pointer shrink-0" />
+                                <span class="text-xs leading-relaxed ${sub.done ? 'line-through text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">${escapeHtml(sub.text)}</span>
+                              </label>
+                              <button type="button" data-del-sub-task="${t.id}" data-del-sub-id="${sub.id}" title="Xóa bước con" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer shrink-0 px-1">×</button>
+                            </div>
+                          `).join('')}
+                        </div>
+
+                        <!-- Add subtask inline -->
+                        <div class="flex gap-2">
+                          <input data-add-sub-input="${t.id}" type="text" placeholder="+ Thêm bước con mới cho ${escapeHtml(t.code)}..." class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+                          <button type="button" data-add-sub-btn="${t.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer shrink-0">Thêm bước</button>
+                        </div>
+
+                        <!-- Note & Link -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input data-note-id="${t.id}" type="text" value="${escapeHtml(t.note)}" placeholder="Ghi chú tiến độ / vướng mắc..." class="sm:col-span-2 px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+                          <input data-link-id="${t.id}" type="text" value="${escapeHtml(t.link)}" placeholder="Link PR / Commit / Tài liệu..." class="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Bind expand/collapse
+      container.querySelectorAll('[data-toggle-expand]').forEach(el => {
+        el.addEventListener('click', () => {
+          const id = el.dataset.toggleExpand;
+          if (expandedTasks.has(id)) expandedTasks.delete(id);
+          else expandedTasks.add(id);
+          renderTasks();
+        });
+      });
+
+      // Bind subtask checkbox
+      container.querySelectorAll('[data-sub-task]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const task = state.tasks.find(t => t.id === cb.dataset.subTask);
+          if (!task) return;
+          const sub = (task.subtasks || []).find(s => s.id === cb.dataset.subId);
+          if (sub) {
+            sub.done = cb.checked;
+            syncParentStatusFromSubtasks(task);
+            saveState();
+            renderOverview();
+            renderTasks();
+          }
+        });
+      });
+
+      // Bind add subtask
+      container.querySelectorAll('[data-add-sub-btn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tid = btn.dataset.addSubBtn;
+          const inp = container.querySelector(`[data-add-sub-input="${tid}"]`);
+          const text = inp ? inp.value.trim() : '';
+          if (!text) return;
+          const task = state.tasks.find(t => t.id === tid);
+          if (!task) return;
+          if (!Array.isArray(task.subtasks)) task.subtasks = [];
+          task.subtasks.push({ id: `${tid}_c_${Date.now()}`, text, done: false });
+          syncParentStatusFromSubtasks(task);
+          saveState();
+          renderOverview();
+          renderTasks();
+          showToast('Đã thêm bước con mới');
+        });
+      });
+
+      container.querySelectorAll('[data-add-sub-input]').forEach(inp => {
+        inp.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const btn = container.querySelector(`[data-add-sub-btn="${inp.dataset.addSubInput}"]`);
+            if (btn) btn.click();
+          }
+        });
+      });
+
+      // Bind delete subtask
+      container.querySelectorAll('[data-del-sub-task]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const task = state.tasks.find(t => t.id === btn.dataset.delSubTask);
+          if (!task) return;
+          task.subtasks = (task.subtasks || []).filter(s => s.id !== btn.dataset.delSubId);
+          syncParentStatusFromSubtasks(task);
+          saveState();
+          renderOverview();
+          renderTasks();
+        });
+      });
+
+      // Bind parent status
+      container.querySelectorAll('[data-status-id]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const task = state.tasks.find(t => t.id === sel.dataset.statusId);
+          if (task) {
+            task.status = sel.value;
+            saveState();
+            renderOverview();
+            renderTasks();
+            showToast(`Đã cập nhật trạng thái: ${task.code}`);
+          }
+        });
+      });
+
+      container.querySelectorAll('[data-note-id]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const task = state.tasks.find(t => t.id === inp.dataset.noteId);
+          if (task) { task.note = inp.value; saveState(); }
+        });
+      });
+
+      container.querySelectorAll('[data-link-id]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const task = state.tasks.find(t => t.id === inp.dataset.linkId);
+          if (task) { task.link = inp.value; saveState(); }
+        });
+      });
+
+      container.querySelectorAll('[data-del-task]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.tasks = state.tasks.filter(t => t.id !== btn.dataset.delTask);
+          saveState();
+          renderOverview();
+          renderTasks();
+          showToast('Đã xóa đầu mục tùy chỉnh');
+        });
+      });
+    }
+
+    function renderLatencyBudget() {
+      const tbody = document.getElementById('latency-tbody');
+      let totalMeasured = 0;
+      let hasAny = false;
+
+      tbody.innerHTML = state.latencyBudget.map(row => {
+        const val = row.actual === '' ? null : Number(row.actual);
+        if (val !== null && !isNaN(val)) {
+          totalMeasured += val;
+          hasAny = true;
+        }
+        let badge = `<span class="px-2 py-0.5 rounded text-xs bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)]">Chưa đo</span>`;
+        if (val !== null && !isNaN(val)) {
+          badge = val <= row.budget
+            ? `<span class="px-2 py-0.5 rounded text-xs bg-[var(--secondary)] text-[var(--success)] border border-[var(--border)]">Đạt (${val}ms)</span>`
+            : `<span class="px-2 py-0.5 rounded text-xs bg-[var(--secondary)] text-[var(--error)] border border-[var(--border)]">Vượt +${Math.round(val - row.budget)}ms</span>`;
+        }
+        return `
+          <tr>
+            <td class="py-2.5 pr-3 font-medium text-[var(--foreground)]">${escapeHtml(row.stage)}</td>
+            <td class="py-2.5 px-3 font-mono text-[var(--muted-foreground)]">≤ ${row.budget} ms</td>
+            <td class="py-2.5 px-3">
+              <input data-lat-id="${row.id}" type="number" step="any" value="${escapeHtml(row.actual)}" placeholder="ms..." class="w-24 px-2 py-1 text-xs font-mono rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            </td>
+            <td class="py-2.5 pl-3">${badge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const badgeEl = document.getElementById('latency-total-badge');
+      const barEl = document.getElementById('latency-total-bar');
+      badgeEl.textContent = `${Math.round(totalMeasured)} ms / 1.500 ms`;
+      badgeEl.classList.remove('text-[var(--success)]', 'text-[var(--error)]', 'text-[var(--foreground)]');
+      if (!hasAny) badgeEl.classList.add('text-[var(--foreground)]');
+      else if (totalMeasured <= 1500) badgeEl.classList.add('text-[var(--success)]');
+      else badgeEl.classList.add('text-[var(--error)]');
+      barEl.style.width = `${Math.min(100, Math.round((totalMeasured / 1500) * 100))}%`;
+
+      tbody.querySelectorAll('[data-lat-id]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const item = state.latencyBudget.find(r => r.id === inp.dataset.latId);
+          if (item) { item.actual = inp.value; saveState(); renderLatencyBudget(); }
+        });
+      });
+    }
+
+    function evaluateKpi(kpi) {
+      if (kpi.actual === '' || kpi.actual === null || isNaN(Number(kpi.actual))) {
+        return { text: 'Chưa đo', cls: 'text-[var(--muted-foreground)] bg-[var(--secondary)]' };
+      }
+      const val = Number(kpi.actual);
+      const pass = kpi.rule === 'lte' ? val <= kpi.threshold : val >= kpi.threshold;
+      return pass
+        ? { text: 'Đạt mục tiêu', cls: 'text-[var(--success)] bg-[var(--secondary)]' }
+        : { text: 'Cần tối ưu', cls: 'text-[var(--error)] bg-[var(--secondary)]' };
+    }
+
+    function renderKpis() {
+      const tbody = document.getElementById('kpi-tbody');
+      tbody.innerHTML = state.kpis.map(k => {
+        const ev = evaluateKpi(k);
+        return `
+          <tr>
+            <td class="py-3 pr-3 font-medium text-[var(--foreground)]">${escapeHtml(k.name)}</td>
+            <td class="py-3 px-3 font-mono text-[var(--muted-foreground)] whitespace-nowrap">${escapeHtml(k.targetText)}</td>
+            <td class="py-3 px-3">
+              <input data-kpi-actual="${k.id}" type="number" step="any" value="${escapeHtml(k.actual)}" placeholder="Nhập số..." class="w-28 px-2.5 py-1 text-xs font-mono rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-md text-xs font-medium border border-[var(--border)] ${ev.cls}">${ev.text}</span>
+            </td>
+            <td class="py-3 pl-3">
+              <input data-kpi-note="${k.id}" type="text" value="${escapeHtml(k.note)}" placeholder="VD: Golden Dataset v1..." class="w-full min-w-[160px] px-2.5 py-1 text-xs rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-kpi-actual]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const kpi = state.kpis.find(k => k.id === inp.dataset.kpiActual);
+          if (kpi) { kpi.actual = inp.value; saveState(); renderKpis(); }
+        });
+      });
+
+      tbody.querySelectorAll('[data-kpi-note]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const kpi = state.kpis.find(k => k.id === inp.dataset.kpiNote);
+          if (kpi) { kpi.note = inp.value; saveState(); }
+        });
+      });
+    }
+
+    function renderLogs() {
+      const list = document.getElementById('logs-list');
+      document.getElementById('log-count').textContent = `${state.logs.length} mục`;
+      if (!state.logs.length) {
+        list.innerHTML = `<div class="text-xs text-[var(--muted-foreground)] py-4 text-center">Chưa có nhật ký thử nghiệm nào.</div>`;
+        return;
+      }
+      list.innerHTML = state.logs.map(l => `
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-xs font-medium bg-[var(--secondary)] text-[var(--primary)] border border-[var(--border)]">${escapeHtml(l.tag)}</span>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">${escapeHtml(l.date)}</span>
+            </div>
+            <button type="button" data-del-log="${l.id}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">Xóa</button>
+          </div>
+          <p class="text-xs text-[var(--foreground)] whitespace-pre-wrap leading-relaxed">${escapeHtml(l.content)}</p>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('[data-del-log]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.logs = state.logs.filter(l => l.id !== btn.dataset.delLog);
+          saveState();
+          renderLogs();
+        });
+      });
+    }
+
+    // Event bindings
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    ['filter-search', 'filter-layer', 'filter-stream', 'filter-status'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderTasks);
+      document.getElementById(id).addEventListener('change', renderTasks);
+    });
+
+    let allExpanded = false;
+    document.getElementById('btn-expand-all').addEventListener('click', () => {
+      allExpanded = !allExpanded;
+      if (allExpanded) state.tasks.forEach(t => expandedTasks.add(t.id));
+      else expandedTasks.clear();
+      document.getElementById('btn-expand-all').textContent = allExpanded ? 'Thu gọn tất cả' : 'Mở rộng tất cả';
+      renderTasks();
+    });
+
+    document.getElementById('btn-toggle-add').addEventListener('click', () => {
+      document.getElementById('form-add-task').classList.toggle('hidden');
+    });
+
+    document.getElementById('form-add-task').addEventListener('submit', e => {
+      e.preventDefault();
+      const stream = document.getElementById('new-task-stream').value;
+      const title = document.getElementById('new-task-title').value.trim();
+      const spec = document.getElementById('new-task-spec').value.trim() || 'Đầu mục bổ sung theo nhu cầu dự án.';
+      if (!title) return;
+      const countInStream = state.tasks.filter(t => t.stream === stream).length + 1;
+      const prefix = stream.startsWith('cs') ? stream.toUpperCase() : (stream === 'offline1' ? '1' : stream === 'offline2' ? '2' : stream === 'online' ? '3' : '4');
+      const id = 'tc_' + Date.now();
+      state.tasks.push({
+        id,
+        stream,
+        code: `${prefix}.${countInStream}`,
+        status: 'todo',
+        custom: true,
+        title,
+        spec,
+        subtasks: [],
+        note: '',
+        link: ''
+      });
+      expandedTasks.add(id);
+      saveState();
+      document.getElementById('new-task-title').value = '';
+      document.getElementById('new-task-spec').value = '';
+      document.getElementById('form-add-task').classList.add('hidden');
+      renderOverview();
+      renderTasks();
+      showToast('Đã thêm đầu mục mới');
+    });
+
+    document.getElementById('form-add-log').addEventListener('submit', e => {
+      e.preventDefault();
+      const tag = document.getElementById('log-tag').value;
+      const content = document.getElementById('log-content').value.trim();
+      if (!content) return;
+      state.logs.unshift({
+        id: 'l_' + Date.now(),
+        date: new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }),
+        tag,
+        content
+      });
+      saveState();
+      document.getElementById('log-content').value = '';
+      renderLogs();
+      showToast('Đã lưu nhật ký thử nghiệm');
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hybrid-rag-slm-cs-subtasks-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất tệp JSON tiến độ');
+    });
+
+    document.getElementById('input-import').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.tasks) || !Array.isArray(parsed.kpis)) throw new Error('Invalid format');
+          if (!Array.isArray(parsed.latencyBudget)) parsed.latencyBudget = structuredClone(DEFAULT_STATE.latencyBudget);
+          parsed.tasks.forEach(t => { if (!Array.isArray(t.subtasks)) t.subtasks = []; });
+          state = parsed;
+          saveState();
+          renderOverview();
+          renderTasks();
+          renderLatencyBudget();
+          renderKpis();
+          renderLogs();
+          showToast('Đã nhập dữ liệu JSON thành công');
+        } catch {
+          showToast('Tệp JSON không hợp lệ');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (!confirm('Đặt lại toàn bộ tiến độ, bước con, ngân sách độ trễ, KPI và nhật ký về mặc định?')) return;
+      state = structuredClone(DEFAULT_STATE);
+      expandedTasks.clear();
+      saveState();
+      renderOverview();
+      renderTasks();
+      renderLatencyBudget();
+      renderKpis();
+      renderLogs();
+      showToast('Đã đặt lại dữ liệu mặc định');
+    });
+
+    // Init
+    populateStreamSelects();
+    renderOverview();
+    renderTasks();
+    renderLatencyBudget();
+    renderKpis();
+    renderLogs();
+  </script>
 </body>
 </html>
